@@ -14,7 +14,7 @@ CREATE TABLE members (
     email VARCHAR NOT NULL CHECK(length(email) > 0),
     name VARCHAR NOT NULL CHECK(length(name) > 0),
     metadata JSONB,
-    pair_counts JSONB NOT NULL,
+    last_round_with JSONB NOT NULL,
     active BOOLEAN NOT NULL,
     PRIMARY KEY (organization, email)
 );

@@ -1,19 +1,14 @@
 package main
 
 import (
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"net/http"
 	"strconv"
-	"strings"
-
-	"github.com/johnamadeo/server"
 )
 
 const (
-	// NoMaxRoundErr : TODO
-	NoMaxRoundErr = "converting driver.Value type <nil>"
-
 	// TimestampFormat : Postgres timestamp string template patterns can be found in https://www.postgresql.org/docs/8.1/functions-formatting.html
 	TimestampFormat = "YYYY-MM-DD HH24:MI:ssZ"
 )
@@ -54,7 +49,7 @@ func AddRoundHandler(w http.ResponseWriter, r *http.Request) {
 
 	LogAndWrite(
 		w,
-		server.StrToBytes("Successfully scheduled a new round"),
+		StrToBytes("Successfully scheduled a new round"),
 		http.StatusCreated,
 		function,
 	)
@@ -118,7 +113,7 @@ func RoundHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func getRoundsFromDB(orgname string) ([]string, error) {
-	db, err := server.CreateDBConnection(LocalDBConnection)
+	db, err := CreateDBConnection(LocalDBConnection)
 	defer db.Close()
 	if err != nil {
 		return []string{}, err
@@ -181,7 +176,7 @@ func RemoveRoundHandler(w http.ResponseWriter, r *http.Request) {
 
 	LogAndWrite(
 		w,
-		server.StrToBytes("Successfully removed round"),
+		StrToBytes("Successfully removed round"),
 		http.StatusCreated,
 		function,
 	)
@@ -192,7 +187,7 @@ func RescheduleRoundHandler(w http.ResponseWriter, r *http.Request) {
 	function := "RescheduleRoundHandler"
 	if r.Method != "POST" {
 		w.WriteHeader(http.StatusMethodNotAllowed)
-		w.Write(server.StrToBytes("Only POST requests are allowed at this route"))
+		w.Write(StrToBytes("Only POST requests are allowed at this route"))
 		return
 	}
 
@@ -218,14 +213,14 @@ func RescheduleRoundHandler(w http.ResponseWriter, r *http.Request) {
 
 	LogAndWrite(
 		w,
-		server.StrToBytes("Succesfully changed date of the round"),
+		StrToBytes("Succesfully changed date of the round"),
 		http.StatusCreated,
 		function,
 	)
 }
 
 func addRound(orgname string, roundDate string) error {
-	db, err := server.CreateDBConnection(LocalDBConnection)
+	db, err := CreateDBConnection(LocalDBConnection)
 	defer db.Close()
 	if err != nil {
 		return err
@@ -241,12 +236,15 @@ func addRound(orgname string, roundDate string) error {
 	}
 	defer rows.Close()
 
+	// MAX(id) is NULL when the organization has no rounds yet
 	maxRoundID := -1
 	for rows.Next() {
-		err := rows.Scan(&maxRoundID)
-
-		if err != nil && !strings.Contains(err.Error(), NoMaxRoundErr) {
+		var maxID sql.NullInt64
+		if err := rows.Scan(&maxID); err != nil {
 			return err
+		}
+		if maxID.Valid {
+			maxRoundID = int(maxID.Int64)
 		}
 		break
 	}
@@ -266,7 +264,7 @@ func addRound(orgname string, roundDate string) error {
 }
 
 func removeRound(orgname string, roundID int) error {
-	db, err := server.CreateDBConnection(LocalDBConnection)
+	db, err := CreateDBConnection(LocalDBConnection)
 	defer db.Close()
 	if err != nil {
 		return err
@@ -302,7 +300,7 @@ func removeRound(orgname string, roundID int) error {
 }
 
 func rescheduleRound(orgname string, roundDate string, roundID int) error {
-	db, err := server.CreateDBConnection(LocalDBConnection)
+	db, err := CreateDBConnection(LocalDBConnection)
 	defer db.Close()
 	if err != nil {
 		return err

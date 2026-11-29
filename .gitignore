@@ -1,0 +1,22 @@
+# Build output
+/mealbot
+*.exe
+*.test
+*.out
+
+# Vendored dependencies are not used (Go modules only)
+/vendor/
+
+# Python/pytest functional-testing artifacts
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.pyo
+
+# Local env / editor
+.env
+.idea/
+.vscode/
+.DS_Store
