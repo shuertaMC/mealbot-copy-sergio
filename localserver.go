@@ -3,7 +3,6 @@ package main
 // Helpers inlined from github.com/johnamadeo/server (no license published).
 
 import (
-	"bytes"
 	"database/sql"
 	"database/sql/driver"
 	"encoding/json"
@@ -92,11 +91,6 @@ func (j *JSONB) UnmarshalJSON(data []byte) error {
 // IsNull : Whether the value is empty or JSON null
 func (j JSONB) IsNull() bool {
 	return len(j) == 0 || string(j) == "null"
-}
-
-// Equals : Byte-wise equality
-func (j JSONB) Equals(j1 JSONB) bool {
-	return bytes.Equal([]byte(j), []byte(j1))
 }
 
 // Message : JSON body for simple responses
