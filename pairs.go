@@ -5,8 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-
-	"github.com/johnamadeo/server"
 )
 
 // GetPairsResponsePair : Data structure for a pairing
@@ -64,7 +62,7 @@ func GetPairsHandler(w http.ResponseWriter, r *http.Request) {
 func getPairsFromDB(orgname string) ([][]GetPairsResponsePair, error) {
 	roundPairs := [][]GetPairsResponsePair{}
 
-	db, err := server.CreateDBConnection(LocalDBConnection)
+	db, err := CreateDBConnection(LocalDBConnection)
 	defer db.Close()
 	if err != nil {
 		return roundPairs, err
