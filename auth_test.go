@@ -61,7 +61,7 @@ func TestVerifyAudience(t *testing.T) {
 		wantErr bool
 	}{
 		{"array match", jwt.MapClaims{"aud": []string{"other", Audience}}, false},
-		{"string match", jwt.MapClaims{"aud": Audience}, false},
+		{"string aud rejected (origin behavior)", jwt.MapClaims{"aud": Audience}, true},
 		{"no match", jwt.MapClaims{"aud": []string{"other"}}, true},
 		{"missing", jwt.MapClaims{}, true},
 	}

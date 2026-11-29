@@ -173,8 +173,25 @@ func getPEMCertificate(token *jwt.Token) (string, error) {
 }
 
 func verifyAudience(tokenClaims jwt.Claims, audience string) error {
-	aud, err := tokenClaims.GetAudience()
-	if err != nil || len(aud) == 0 {
+	// Origin only accepted aud as a JSON array; GetAudience() would also
+	// normalize a plain string, so inspect the raw claim instead.
+	claimsMap, ok := tokenClaims.(jwt.MapClaims)
+	if !ok {
+		return errors.New("No audience claim")
+	}
+
+	var aud []string
+	switch v := claimsMap["aud"].(type) {
+	case []interface{}: // shape produced by JSON decoding
+		for _, item := range v {
+			if s, ok := item.(string); ok {
+				aud = append(aud, s)
+			}
+		}
+	case []string: // in-process construction (tests)
+		aud = v
+	}
+	if len(aud) == 0 {
 		return errors.New("No audience claim")
 	}
 
