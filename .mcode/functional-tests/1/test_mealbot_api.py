@@ -227,7 +227,7 @@ class TestPair:
         assert len(rp) >= 1
         emails = set()
         for pr in rp[0]:
-            emails.add(pr["member1"]["Email"]); emails.add(pr["member2"]["Email"])
+            emails.add(pr["member1"]["email"]); emails.add(pr["member2"]["email"])
         assert emails <= {"ann@example.com", "bob@example.com", "cat@example.com", "dan@example.com"}
         assert len(emails) == 4
 
