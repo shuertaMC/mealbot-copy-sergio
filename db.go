@@ -1,14 +1,19 @@
 package main
 
 import (
+	"github.com/johnamadeo/mealbot/internal/config"
 	"github.com/johnamadeo/mealbot/internal/dbconn"
 )
 
 // DuplicateKeyErr : Error message when user tries to insert row with duplicate key
 const DuplicateKeyErr = dbconn.DuplicateKeyMessage
 
-// LocalDBConnection :
-var LocalDBConnection = dbconn.LocalConfig{
-	User:   "johnamadeodaniswara",
-	DBName: "mealbot",
+// DBConnection : Database settings loaded from the environment (DB_USER, DB_NAME, DATABASE_URL)
+func DBConnection() dbconn.LocalConfig {
+	db := config.Load().DB
+	return dbconn.LocalConfig{
+		User:   db.User,
+		DBName: db.Name,
+		URL:    db.URL,
+	}
 }

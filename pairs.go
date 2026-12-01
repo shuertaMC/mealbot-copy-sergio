@@ -65,7 +65,7 @@ func GetPairsHandler(w http.ResponseWriter, r *http.Request) {
 func getPairsFromDB(ctx context.Context, orgname string) ([][]GetPairsResponsePair, error) {
 	roundPairs := [][]GetPairsResponsePair{}
 
-	db, err := dbconn.Open(LocalDBConnection)
+	db, err := dbconn.Open(DBConnection())
 	if err != nil {
 		return roundPairs, err
 	}

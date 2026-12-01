@@ -29,10 +29,15 @@ const (
 type LocalConfig struct {
 	User   string
 	DBName string
+	// URL : Full database URL; when non-empty it takes precedence over the other fields and the environment
+	URL string
 }
 
 // DataSource : Connection string to use; DATABASE_URL takes precedence over the local settings
 func DataSource(local LocalConfig) string {
+	if local.URL != "" {
+		return local.URL
+	}
 	if url, ok := os.LookupEnv(URLEnvVar); ok {
 		return url
 	}

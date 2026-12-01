@@ -8,17 +8,18 @@ import (
 	"strings"
 
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/johnamadeo/mealbot/internal/config"
 )
 
 const (
 	// InvalidAccessToken : Message to show if invalid access is invalid
 	InvalidAccessToken = "Invalid access token"
-	// Issuer : Value of the 'iss' claim in a JSON Web Token https://jwt.io/introduction/
-	Issuer = "https://mealbot.auth0.com/"
-	// Audience : Value of the 'aud' claim in a JSON Web Token https://jwt.io/introduction/
-	Audience = "https://mealbot-2.herokuapp.com/"
-	// JSONWebKeySet : Location of keys containing public keys used for verifying any JSON Web Token issued by the authorization server https://auth0.com/docs/jwks
-	JSONWebKeySet = "https://mealbot.auth0.com/.well-known/jwks.json"
+	// Issuer : Default value of the 'iss' claim in a JSON Web Token https://jwt.io/introduction/ (override with AUTH0_ISSUER)
+	Issuer = config.DefaultAuth0Issuer
+	// Audience : Default value of the 'aud' claim in a JSON Web Token https://jwt.io/introduction/ (override with AUTH0_AUDIENCE)
+	Audience = config.DefaultAuth0Audience
+	// JSONWebKeySet : Default location of keys containing public keys used for verifying any JSON Web Token issued by the authorization server https://auth0.com/docs/jwks (override with AUTH0_JWKS_URL)
+	JSONWebKeySet = config.DefaultAuth0JWKSURL
 	// SigningAlgorithm : The only JWT signing algorithm accepted
 	SigningAlgorithm = "RS256"
 )
@@ -97,11 +98,12 @@ func GetFakeAuthHandler(handler http.Handler) http.Handler {
 
 // GetAuthHandler : Create handler w/ authentication logic for validating JWT sent to server
 func GetAuthHandler(handler http.Handler) http.Handler {
-	return NewAuthHandler(handler, JSONWebKeySet)
+	return NewAuthHandler(handler, config.Load().Auth0.JWKSURL)
 }
 
 // NewAuthHandler : Like GetAuthHandler, but fetches the signing keys from the given JWKS URL
 func NewAuthHandler(handler http.Handler, jwksURL string) http.Handler {
+	auth0 := config.Load().Auth0
 	mw := &CustomJWTMiddleware{
 		Keyfunc: newKeyfunc(jwksURL),
 		// Only RS256 is accepted (guards against the 'none' and HMAC key confusion attacks described in
@@ -109,8 +111,8 @@ func NewAuthHandler(handler http.Handler, jwksURL string) http.Handler {
 		// and the issuer and audience claims must match.
 		Parser: jwt.NewParser(
 			jwt.WithValidMethods([]string{SigningAlgorithm}),
-			jwt.WithIssuer(Issuer),
-			jwt.WithAudience(Audience),
+			jwt.WithIssuer(auth0.Issuer),
+			jwt.WithAudience(auth0.Audience),
 		),
 	}
 

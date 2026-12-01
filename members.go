@@ -287,7 +287,7 @@ func createMembersFromCSV(ctx context.Context, orgname string, filename string) 
 // TODO: Use transactions!!! Current implementation is brittle since it does
 // rollback if insertion of multiple members fails halfway
 func saveMembersInDB(ctx context.Context, orgname string, newMembers []Member) error {
-	db, err := dbconn.Open(LocalDBConnection)
+	db, err := dbconn.Open(DBConnection())
 	if err != nil {
 		return err
 	}
@@ -473,7 +473,7 @@ func getActiveMembersFromDBInPairFormat(ctx context.Context, orgname string) ([]
 
 // GetMembersFromDB : Placeholder
 func GetMembersFromDB(ctx context.Context, orgname string, onlyActive bool) ([]Member, error) {
-	db, err := dbconn.Open(LocalDBConnection)
+	db, err := dbconn.Open(DBConnection())
 	if err != nil {
 		return []Member{}, err
 	}

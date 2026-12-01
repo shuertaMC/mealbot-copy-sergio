@@ -2,10 +2,9 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"os"
 
+	"github.com/johnamadeo/mealbot/internal/config"
 	"github.com/mailgun/mailgun-go/v4"
 )
 
@@ -39,20 +38,12 @@ func NewMailgunMailer(domain string, apiKey string, fromAddress string) *Mailgun
 
 // NewMailgunMailerFromEnv : Create a Mailgun mailer configured by the MAILGUN_* environment variables
 func NewMailgunMailerFromEnv() (*MailgunMailer, error) {
-	smtpAddress, ok := os.LookupEnv("MAILGUN_SMTP_LOGIN")
-	if !ok {
-		return nil, errors.New("environment variable MAILGUN_SMTP_LOGIN not set")
-	}
-	domain, ok := os.LookupEnv("MAILGUN_DOMAIN")
-	if !ok {
-		return nil, errors.New("environment variable MAILGUN_DOMAIN not set")
-	}
-	apiKey, ok := os.LookupEnv("MAILGUN_API_KEY")
-	if !ok {
-		return nil, errors.New("environment variable MAILGUN_API_KEY not set")
+	mg := config.Load().Mailgun
+	if len(mg.Missing) > 0 {
+		return nil, fmt.Errorf("environment variable %s not set", mg.Missing[0])
 	}
 
-	return NewMailgunMailer(domain, apiKey, smtpAddress), nil
+	return NewMailgunMailer(mg.Domain, mg.APIKey, mg.SMTPLogin), nil
 }
 
 // Send : Queue the email on Mailgun

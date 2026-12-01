@@ -10,7 +10,7 @@ import (
 )
 
 func migrateToLastRoundWithForPairing() error {
-	db, err := dbconn.Open(LocalDBConnection)
+	db, err := dbconn.Open(DBConnection())
 	if err != nil {
 		return err
 	}
