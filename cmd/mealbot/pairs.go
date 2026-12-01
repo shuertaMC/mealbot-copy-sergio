@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 
 	"github.com/johnamadeo/mealbot/internal/dbconn"
@@ -73,7 +74,8 @@ func getPairsFromDB(ctx context.Context, orgname string) ([][]GetPairsResponsePa
 
 	members, err := getActiveMembersFromDBInPairFormat(ctx, orgname)
 	if err != nil {
-		return roundPairs, err
+		// Origin ignored this error and carried on with an empty member list.
+		slog.Error("failed to load members for pairs", "org", orgname, "error", err)
 	}
 	membersMap := map[string]Member{}
 	for _, member := range members {

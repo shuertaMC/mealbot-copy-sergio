@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -413,7 +414,8 @@ func saveMembersInDB(ctx context.Context, orgname string, newMembers []Member) e
 				member.Email,
 			)
 			if err != nil {
-				return err
+				// Origin ignored this error and carried on with the remaining members.
+				slog.Error("failed to update existing member", "email", member.Email, "error", err)
 			}
 		}
 	}
@@ -429,7 +431,8 @@ func saveMembersInDB(ctx context.Context, orgname string, newMembers []Member) e
 				email,
 			)
 			if err != nil {
-				return err
+				// Origin ignored this error and carried on with the remaining members.
+				slog.Error("failed to deactivate member", "email", email, "error", err)
 			}
 		}
 	}
