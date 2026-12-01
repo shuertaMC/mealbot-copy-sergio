@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---- build stage ----
-FROM golang:1.25 AS builder
+FROM golang:1.26.11 AS builder
 WORKDIR /src
 
 # Download modules first so this layer is cached until go.mod/go.sum change

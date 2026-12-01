@@ -241,12 +241,11 @@ func GetCrossMatchTrait(ctx context.Context, orgname string) (string, error) {
 	defer rows.Close()
 
 	var crossMatchTraitSQL sql.NullString
-	for rows.Next() {
+	if rows.Next() {
 		err := rows.Scan(&crossMatchTraitSQL)
 		if err != nil {
 			return "", err
 		}
-		break
 	}
 
 	crossMatchTrait := ""

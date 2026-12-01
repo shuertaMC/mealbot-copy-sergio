@@ -248,7 +248,7 @@ func addRound(ctx context.Context, orgname string, roundDate string) error {
 
 	// MAX(id) is NULL when the organization has no rounds yet, in which case the next round id is 0
 	maxRoundID := -1
-	for rows.Next() {
+	if rows.Next() {
 		var maxID sql.NullInt64
 		err := rows.Scan(&maxID)
 		if err != nil {
@@ -257,7 +257,6 @@ func addRound(ctx context.Context, orgname string, roundDate string) error {
 		if maxID.Valid {
 			maxRoundID = int(maxID.Int64)
 		}
-		break
 	}
 	if err := rows.Err(); err != nil {
 		return err

@@ -160,7 +160,7 @@ func CreateMembersHandler(w http.ResponseWriter, r *http.Request) {
 		LogAndWriteStatusInternalServerError(w, err, function)
 		return
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	_, err = io.Copy(file, formFile)
 	if err != nil {

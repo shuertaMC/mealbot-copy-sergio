@@ -143,7 +143,7 @@ func runPairingAlgorithm(members MembersMap, roundNum int, genRandomInt RandomIn
 		// Make a deep copy of the members map
 		bytes, _ := json.Marshal(members)
 		var tempMembers MembersMap
-		json.Unmarshal(bytes, &tempMembers)
+		_ = json.Unmarshal(bytes, &tempMembers)
 
 		round = NewRound(roundNum)
 		numRecentMatches := 0

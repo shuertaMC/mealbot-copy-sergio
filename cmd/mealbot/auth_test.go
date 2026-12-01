@@ -47,7 +47,7 @@ func newAuthFixture(t *testing.T) *authFixture {
 	cert := newCert(t, key)
 
 	jwks := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		json.NewEncoder(w).Encode(Jwks{Keys: []JSONWebKeys{
+		_ = json.NewEncoder(w).Encode(Jwks{Keys: []JSONWebKeys{
 			{Kty: "RSA", Kid: "other-key", Use: "sig", X5c: []string{"AAAA"}},
 			{Kty: "RSA", Kid: testKid, Use: "sig", X5c: []string{cert}},
 		}})
@@ -152,7 +152,7 @@ func TestAuthBearerSchemeIsCaseInsensitive(t *testing.T) {
 
 func TestGetPEMCertificateSkipsKeysWithoutX5c(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		json.NewEncoder(w).Encode(Jwks{Keys: []JSONWebKeys{{Kid: testKid}}})
+		_ = json.NewEncoder(w).Encode(Jwks{Keys: []JSONWebKeys{{Kid: testKid}}})
 	}))
 	defer srv.Close()
 	_, err := getPEMCertificate(&jwt.Token{Header: map[string]interface{}{"kid": testKid}}, srv.URL)

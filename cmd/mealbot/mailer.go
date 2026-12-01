@@ -49,7 +49,7 @@ func NewMailgunMailerFromEnv() (*MailgunMailer, error) {
 // Send : Queue the email on Mailgun
 func (m *MailgunMailer) Send(ctx context.Context, email Email) error {
 	from := fmt.Sprintf("%s <%s>", email.FromName, m.fromAddress)
-	message := m.client.NewMessage(from, email.Subject, email.Text, email.To...)
+	message := mailgun.NewMessage(from, email.Subject, email.Text, email.To...)
 
 	_, _, err := m.client.Send(ctx, message)
 	return err
