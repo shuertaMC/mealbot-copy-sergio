@@ -53,8 +53,3 @@ func TestJSONRoundTrip(t *testing.T) {
 	require.NoError(t, json.Unmarshal([]byte(`{"data":{"x":true}}`), &w))
 	assert.Equal(t, JSONB(`{"x":true}`), w.Data)
 }
-
-func TestEquals(t *testing.T) {
-	assert.True(t, JSONB("{}").Equals(JSONB("{}")))
-	assert.False(t, JSONB("{}").Equals(JSONB("[]")))
-}

@@ -2,7 +2,6 @@
 package jsonb
 
 import (
-	"bytes"
 	"database/sql/driver"
 	"errors"
 	"fmt"
@@ -18,11 +17,6 @@ var (
 // IsNull : True if the document is empty or the JSON literal null
 func (j JSONB) IsNull() bool {
 	return len(j) == 0 || string(j) == "null"
-}
-
-// Equals : True if both documents have identical bytes
-func (j JSONB) Equals(other JSONB) bool {
-	return bytes.Equal(j, other)
 }
 
 // Value : Implements driver.Valuer; null documents are stored as SQL NULL
