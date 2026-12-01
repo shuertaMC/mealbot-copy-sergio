@@ -3,7 +3,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
+	"log/slog"
 	"net/http"
 	"strings"
 
@@ -36,7 +36,7 @@ func (mw *CustomJWTMiddleware) Handler(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		err := mw.CheckJWT(w, r)
 		if err != nil {
-			fmt.Println(err)
+			slog.Warn("rejected request", "error", err, "path", r.URL.Path)
 			return
 		}
 		h.ServeHTTP(w, r)

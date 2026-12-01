@@ -2,10 +2,9 @@ package main
 
 import (
 	"fmt"
+	"log/slog"
 	"net/http"
 	"os"
-
-	log "github.com/sirupsen/logrus"
 )
 
 // Middleware class
@@ -35,12 +34,12 @@ func (mw Middleware) ApplyFake(
 func runTestSequence(testMode bool) {
 	err := createOrganization("ysc", "johnamadeo.daniswara@yale.edu")
 	if err != nil {
-		fmt.Println(err)
+		slog.Error("command failed", "error", err)
 	}
 
 	_, err = createMembersFromCSV("ysc", "./csv/test_john3.csv")
 	if err != nil {
-		fmt.Println(err)
+		slog.Error("command failed", "error", err)
 		return
 	}
 
@@ -48,14 +47,14 @@ func runTestSequence(testMode bool) {
 	for i < 2 {
 		err = addRound("ysc", fmt.Sprintf("2019-01-02 %d:55:00", i))
 		if err != nil {
-			fmt.Println(err)
+			slog.Error("command failed", "error", err)
 			return
 		}
 
 		// NOTE: Do you want to actually send out emails?
 		err = runPairingRound("ysc", i, testMode)
 		if err != nil {
-			fmt.Println(err)
+			slog.Error("command failed", "error", err)
 			return
 		}
 
@@ -70,13 +69,13 @@ func main() {
 			// runTestSequence(true)
 			err := runPairingScheduler(false)
 			if err != nil {
-				fmt.Println(err)
+				slog.Error("command failed", "error", err)
 			}
 			return
 		} else if args[1] == "migrate" {
 			err := migrateToLastRoundWithForPairing()
 			if err != nil {
-				fmt.Println(err)
+				slog.Error("command failed", "error", err)
 			}
 			return
 		} else {
@@ -107,5 +106,7 @@ func main() {
 		port = "8080"
 	}
 
-	log.Fatal(http.ListenAndServe(":"+port, serveMux))
+	err := http.ListenAndServe(":"+port, serveMux)
+	slog.Error("server stopped", "error", err)
+	os.Exit(1)
 }

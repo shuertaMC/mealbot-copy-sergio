@@ -7,9 +7,7 @@ require (
 	github.com/facebookgo/subset v0.0.0-20150612182917-8dac2c3c4870 // indirect
 	github.com/gobuffalo/envy v1.6.11 // indirect
 	github.com/lib/pq v1.10.9
-	github.com/konsorten/go-windows-terminal-sequences v1.0.2 // indirect
 	github.com/mailgun/mailgun-go/v4 v4.23.0
-	github.com/sirupsen/logrus v1.4.2
 	github.com/smartystreets/goconvey v1.7.2 // indirect
 	github.com/stretchr/testify v1.11.1
 	github.com/davecgh/go-spew v1.1.1 // indirect

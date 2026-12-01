@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"math/rand"
 	"strings"
 
@@ -356,7 +357,7 @@ func sendEmail(ctx context.Context, mailer Mailer, orgname string, toEmails []st
 		return err
 	}
 
-	fmt.Println("Emails queued on Mailgun!")
+	slog.Info("emails queued on Mailgun", "organization", orgname, "recipients", len(toEmails))
 	return nil
 }
 

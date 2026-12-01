@@ -1,27 +1,28 @@
 package main
 
 import (
+	"log/slog"
 	"net/http"
 
 	"github.com/johnamadeo/mealbot/internal/httpx"
-	log "github.com/sirupsen/logrus"
 )
 
 func LogAndWriteErr(w http.ResponseWriter, err error, status int, function string) {
-	log.WithFields(log.Fields{
-		"logger":   "logrus",
-		"status":   status,
-		"function": function,
-	}).Error(err)
+	slog.Error(
+		err.Error(),
+		"status", status,
+		"function", function,
+	)
 	w.WriteHeader(status)
 	w.Write(httpx.ErrToBytes(err))
 }
 
 func LogAndWrite(w http.ResponseWriter, bytes []byte, status int, function string) {
-	log.WithFields(log.Fields{
-		"logger":   "logrus",
-		"function": function,
-	}).Debug(status)
+	slog.Debug(
+		http.StatusText(status),
+		"status", status,
+		"function", function,
+	)
 	w.Write(bytes)
 }
 
