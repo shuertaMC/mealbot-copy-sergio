@@ -208,8 +208,8 @@ func runPairingAlgorithm(members MembersMap, roundNum int, genRandomInt RandomIn
 	return members, round
 }
 
-func runPairingRound(orgname string, roundNum int, testMode bool) error {
-	members, err := getMinimalMembersFromDB(orgname)
+func runPairingRound(ctx context.Context, orgname string, roundNum int, testMode bool) error {
+	members, err := getMinimalMembersFromDB(ctx, orgname)
 	if err != nil {
 		return err
 	}
@@ -222,13 +222,13 @@ func runPairingRound(orgname string, roundNum int, testMode bool) error {
 			return err
 		}
 
-		err = sendEmails(context.Background(), mailer, orgname, round, members)
+		err = sendEmails(ctx, mailer, orgname, round, members)
 		if err != nil {
 			return err
 		}
 	}
 
-	err = saveRoundInDB(round, members, orgname)
+	err = saveRoundInDB(ctx, round, members, orgname)
 	if err != nil {
 		return err
 	}
@@ -254,8 +254,8 @@ func selectRandomPartner(genRandomInt RandomIntGenerator, members []MinimalMembe
 	return members[genRandomInt(len(members))]
 }
 
-func getMinimalMembersFromDB(orgname string) (MembersMap, error) {
-	crossMatchTrait, err := GetCrossMatchTrait(orgname)
+func getMinimalMembersFromDB(ctx context.Context, orgname string) (MembersMap, error) {
+	crossMatchTrait, err := GetCrossMatchTrait(ctx, orgname)
 	if err != nil {
 		return MembersMap{}, err
 	}
@@ -267,7 +267,7 @@ func getMinimalMembersFromDB(orgname string) (MembersMap, error) {
 	defer db.Close()
 
 	minimalMembers := MembersMap{}
-	members, err := GetMembersFromDB(orgname, true)
+	members, err := GetMembersFromDB(ctx, orgname, true)
 	if err != nil {
 		return MembersMap{}, err
 	}
@@ -284,7 +284,7 @@ func getMinimalMembersFromDB(orgname string) (MembersMap, error) {
 	return minimalMembers, nil
 }
 
-func saveRoundInDB(round Round, members MembersMap, orgname string) error {
+func saveRoundInDB(ctx context.Context, round Round, members MembersMap, orgname string) error {
 	db, err := dbconn.Open(LocalDBConnection)
 	if err != nil {
 		return err
@@ -295,7 +295,8 @@ func saveRoundInDB(round Round, members MembersMap, orgname string) error {
 		columns := "(organization, id1, id2, extraId, round)"
 		placeholder := "($1, $2, $3, $4, $5)"
 
-		_, err := db.Exec(
+		_, err := db.ExecContext(
+			ctx,
 			fmt.Sprintf("INSERT INTO pairs %s VALUES %s", columns, placeholder),
 			orgname,
 			pair.ID1,
@@ -315,7 +316,8 @@ func saveRoundInDB(round Round, members MembersMap, orgname string) error {
 			return err
 		}
 
-		_, err = db.Exec(
+		_, err = db.ExecContext(
+			ctx,
 			"UPDATE members SET last_round_with = $1 WHERE organization = $2 AND email = $3",
 			jsonb.JSONB(bytes),
 			orgname,
@@ -326,7 +328,8 @@ func saveRoundInDB(round Round, members MembersMap, orgname string) error {
 		}
 	}
 
-	_, err = db.Exec(
+	_, err = db.ExecContext(
+		ctx,
 		"UPDATE rounds SET done = $1 WHERE organization = $2 AND id = $3",
 		true,
 		orgname,
@@ -362,18 +365,22 @@ func sendEmail(ctx context.Context, mailer Mailer, orgname string, toEmails []st
 }
 
 func runPairingScheduler(testMode bool) error {
+	ctx := context.Background()
+
 	db, err := dbconn.Open(LocalDBConnection)
 	if err != nil {
 		return err
 	}
 	defer db.Close()
 
-	rows, err := db.Query(
+	rows, err := db.QueryContext(
+		ctx,
 		"SELECT organization, id FROM rounds WHERE scheduled_date < now() AT TIME ZONE 'utc' AND done = false",
 	)
 	if err != nil {
 		return err
 	}
+	defer rows.Close()
 
 	for rows.Next() {
 		var orgname string
@@ -383,7 +390,7 @@ func runPairingScheduler(testMode bool) error {
 			return err
 		}
 
-		err = runPairingRound(orgname, roundNum, testMode)
+		err = runPairingRound(ctx, orgname, roundNum, testMode)
 		if err != nil {
 			return err
 		}

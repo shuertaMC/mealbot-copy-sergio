@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -40,7 +41,7 @@ func GetPairsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	roundPairs, err := getPairsFromDB(orgname)
+	roundPairs, err := getPairsFromDB(r.Context(), orgname)
 	if err != nil {
 		LogAndWriteStatusInternalServerError(w, err, function)
 		return
@@ -61,7 +62,7 @@ func GetPairsHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 // getPairsFromDB : Get all the pairings for a particular organization
-func getPairsFromDB(orgname string) ([][]GetPairsResponsePair, error) {
+func getPairsFromDB(ctx context.Context, orgname string) ([][]GetPairsResponsePair, error) {
 	roundPairs := [][]GetPairsResponsePair{}
 
 	db, err := dbconn.Open(LocalDBConnection)
@@ -70,7 +71,10 @@ func getPairsFromDB(orgname string) ([][]GetPairsResponsePair, error) {
 	}
 	defer db.Close()
 
-	members, err := getActiveMembersFromDBInPairFormat(orgname)
+	members, err := getActiveMembersFromDBInPairFormat(ctx, orgname)
+	if err != nil {
+		return roundPairs, err
+	}
 	membersMap := map[string]Member{}
 	for _, member := range members {
 		membersMap[member.Email] = member
@@ -79,7 +83,8 @@ func getPairsFromDB(orgname string) ([][]GetPairsResponsePair, error) {
 	round := 0
 
 	for {
-		pairRows, err := db.Query(
+		pairRows, err := db.QueryContext(
+			ctx,
 			"SELECT id1, id2, extraId FROM pairs WHERE organization = $1 AND round = $2",
 			orgname,
 			round,
@@ -95,6 +100,7 @@ func getPairsFromDB(orgname string) ([][]GetPairsResponsePair, error) {
 			var extraID sql.NullString
 			err := pairRows.Scan(&id1, &id2, &extraID)
 			if err != nil {
+				pairRows.Close()
 				return roundPairs, err
 			}
 
@@ -112,6 +118,11 @@ func getPairsFromDB(orgname string) ([][]GetPairsResponsePair, error) {
 			}
 
 			numPairs++
+		}
+		err = pairRows.Err()
+		pairRows.Close()
+		if err != nil {
+			return roundPairs, err
 		}
 
 		if numPairs == 0 {

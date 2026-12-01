@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -53,7 +54,7 @@ func GetOrganizationsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	organizations, err := getOrganizations(queries[0])
+	organizations, err := getOrganizations(r.Context(), queries[0])
 	if err != nil {
 		LogAndWriteStatusInternalServerError(w, err, function)
 		return
@@ -110,7 +111,7 @@ func CreateOrganizationHandler(w http.ResponseWriter, r *http.Request) {
 
 	fmt.Println(body.Organization, admin)
 
-	err = createOrganization(body.Organization, admin)
+	err = createOrganization(r.Context(), body.Organization, admin)
 	if err != nil {
 		LogAndWriteStatusInternalServerError(w, err, function)
 		return
@@ -152,7 +153,7 @@ func CrossMatchTraitHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = setCrossMatchTrait(orgname, body.Trait)
+	err = setCrossMatchTrait(r.Context(), orgname, body.Trait)
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		w.Write(httpx.ErrToBytes(err))
@@ -163,20 +164,22 @@ func CrossMatchTraitHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 // GetOrganizations :
-func getOrganizations(admin string) ([]string, error) {
+func getOrganizations(ctx context.Context, admin string) ([]string, error) {
 	db, err := dbconn.Open(LocalDBConnection)
 	if err != nil {
 		return []string{}, err
 	}
 	defer db.Close()
 
-	rows, err := db.Query(
+	rows, err := db.QueryContext(
+		ctx,
 		"SELECT name FROM organizations WHERE admin = $1",
 		admin,
 	)
 	if err != nil {
 		return []string{}, err
 	}
+	defer rows.Close()
 
 	organizations := []string{}
 	for rows.Next() {
@@ -188,11 +191,14 @@ func getOrganizations(admin string) ([]string, error) {
 
 		organizations = append(organizations, organization)
 	}
+	if err := rows.Err(); err != nil {
+		return []string{}, err
+	}
 
 	return organizations, nil
 }
 
-func createOrganization(name string, admin string) error {
+func createOrganization(ctx context.Context, name string, admin string) error {
 	if name == "" {
 		return errors.New("Organization name cannot be an empty string")
 	}
@@ -203,7 +209,8 @@ func createOrganization(name string, admin string) error {
 	}
 	defer db.Close()
 
-	_, err = db.Exec(
+	_, err = db.ExecContext(
+		ctx,
 		"INSERT INTO organizations (name, admin) VALUES ($1, $2)",
 		name,
 		admin,
@@ -216,20 +223,22 @@ func createOrganization(name string, admin string) error {
 }
 
 // GetCrossMatchTrait : Placeholder
-func GetCrossMatchTrait(orgname string) (string, error) {
+func GetCrossMatchTrait(ctx context.Context, orgname string) (string, error) {
 	db, err := dbconn.Open(LocalDBConnection)
 	if err != nil {
 		return "", err
 	}
 	defer db.Close()
 
-	rows, err := db.Query(
+	rows, err := db.QueryContext(
+		ctx,
 		"SELECT cross_match_trait FROM organizations WHERE name = $1",
 		orgname,
 	)
 	if err != nil {
 		return "", err
 	}
+	defer rows.Close()
 
 	var crossMatchTraitSQL sql.NullString
 	for rows.Next() {
@@ -248,14 +257,15 @@ func GetCrossMatchTrait(orgname string) (string, error) {
 	return crossMatchTrait, nil
 }
 
-func setCrossMatchTrait(orgname string, crossMatchTrait string) error {
+func setCrossMatchTrait(ctx context.Context, orgname string, crossMatchTrait string) error {
 	db, err := dbconn.Open(LocalDBConnection)
 	if err != nil {
 		return err
 	}
 	defer db.Close()
 
-	_, err = db.Exec(
+	_, err = db.ExecContext(
+		ctx,
 		"UPDATE organizations SET cross_match_trait = $1 WHERE name = $2",
 		crossMatchTrait,
 		orgname,

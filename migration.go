@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 
@@ -15,10 +16,13 @@ func migrateToLastRoundWithForPairing() error {
 	}
 	defer db.Close()
 
-	rows, err := db.Query("SELECT name FROM organizations")
+	ctx := context.Background()
+
+	rows, err := db.QueryContext(ctx, "SELECT name FROM organizations")
 	if err != nil {
 		return err
 	}
+	defer rows.Close()
 
 	organizations := []string{}
 	for rows.Next() {
@@ -30,10 +34,13 @@ func migrateToLastRoundWithForPairing() error {
 
 		organizations = append(organizations, organization)
 	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
 
 	for _, org := range organizations {
 		membersMap := map[string]Member{}
-		members, err := GetMembersFromDB(org, true)
+		members, err := GetMembersFromDB(ctx, org, true)
 		if err != nil {
 			return err
 		}
@@ -43,7 +50,7 @@ func migrateToLastRoundWithForPairing() error {
 			membersMap[member.Email] = member
 		}
 
-		pairs, err := getPairsFromDB(org)
+		pairs, err := getPairsFromDB(ctx, org)
 		if err != nil {
 			return err
 		}
@@ -76,7 +83,8 @@ func migrateToLastRoundWithForPairing() error {
 				return err
 			}
 
-			_, err = db.Exec(
+			_, err = db.ExecContext(
+				ctx,
 				"UPDATE members SET last_round_with = $1 WHERE organization = $2 AND email = $3",
 				jsonb.JSONB(bytes),
 				org,

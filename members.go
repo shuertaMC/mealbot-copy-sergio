@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"encoding/csv"
 	"encoding/json"
 	"errors"
@@ -80,7 +81,7 @@ func GetMembersHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	members, err := getActiveMembersFromDBAsMap(orgname)
+	members, err := getActiveMembersFromDBAsMap(r.Context(), orgname)
 	if err != nil {
 		LogAndWriteStatusInternalServerError(w, err, function)
 		return
@@ -95,7 +96,7 @@ func GetMembersHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	crossMatchTrait, err := GetCrossMatchTrait(orgname)
+	crossMatchTrait, err := GetCrossMatchTrait(r.Context(), orgname)
 	if err != nil {
 		LogAndWriteStatusInternalServerError(w, err, function)
 		return
@@ -167,7 +168,7 @@ func CreateMembersHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	members, err := createMembersFromCSV(orgname, filename)
+	members, err := createMembersFromCSV(r.Context(), orgname, filename)
 	if err != nil {
 		LogAndWriteStatusInternalServerError(w, err, function)
 		return
@@ -205,7 +206,7 @@ func isValidFormatCSV(headers []string) bool {
 	return false
 }
 
-func createMembersFromCSV(orgname string, filename string) ([]MemberResponse, error) {
+func createMembersFromCSV(ctx context.Context, orgname string, filename string) ([]MemberResponse, error) {
 	file, err := os.Open(filename)
 	if err != nil {
 		return []MemberResponse{}, err
@@ -267,7 +268,7 @@ func createMembersFromCSV(orgname string, filename string) ([]MemberResponse, er
 		}
 	}
 
-	err = saveMembersInDB(orgname, members)
+	err = saveMembersInDB(ctx, orgname, members)
 	if err != nil {
 		return []MemberResponse{}, err
 	}
@@ -285,7 +286,7 @@ func createMembersFromCSV(orgname string, filename string) ([]MemberResponse, er
 
 // TODO: Use transactions!!! Current implementation is brittle since it does
 // rollback if insertion of multiple members fails halfway
-func saveMembersInDB(orgname string, newMembers []Member) error {
+func saveMembersInDB(ctx context.Context, orgname string, newMembers []Member) error {
 	db, err := dbconn.Open(LocalDBConnection)
 	if err != nil {
 		return err
@@ -298,7 +299,7 @@ func saveMembersInDB(orgname string, newMembers []Member) error {
 	}
 
 	membersMap := map[string]Member{}
-	members, err := GetMembersFromDB(orgname, false)
+	members, err := GetMembersFromDB(ctx, orgname, false)
 	if err != nil {
 		return err
 	}
@@ -381,7 +382,8 @@ func saveMembersInDB(orgname string, newMembers []Member) error {
 		if _, ok := existingMemberEmails[member.Email]; !ok {
 			columns := "(organization, email, name, metadata, last_round_with, active)"
 			placeholders := "($1, $2, $3, $4, $5, $6)"
-			_, err = db.Exec(
+			_, err = db.ExecContext(
+				ctx,
 				fmt.Sprintf(
 					"INSERT INTO members %s VALUES %s",
 					columns,
@@ -400,7 +402,8 @@ func saveMembersInDB(orgname string, newMembers []Member) error {
 			}
 			// Update existing member
 		} else {
-			_, err = db.Exec(
+			_, err = db.ExecContext(
+				ctx,
 				"UPDATE members SET name = $1, metadata = $2, last_round_with = $3, active = $4 WHERE organization = $5 AND email = $6",
 				member.Name,
 				jsonb.JSONB(metadataBytes),
@@ -409,26 +412,33 @@ func saveMembersInDB(orgname string, newMembers []Member) error {
 				orgname,
 				member.Email,
 			)
+			if err != nil {
+				return err
+			}
 		}
 	}
 
 	// Deactivate member (note we don't delete member from the DB)
 	for email := range existingMemberEmails {
 		if _, ok := membersMap[email]; !ok {
-			_, err = db.Exec(
+			_, err = db.ExecContext(
+				ctx,
 				"UPDATE members SET active = $1 WHERE organization = $2 AND email = $3",
 				false,
 				orgname,
 				email,
 			)
+			if err != nil {
+				return err
+			}
 		}
 	}
 
 	return nil
 }
 
-func getActiveMembersFromDBAsMap(orgname string) ([]MemberResponse, error) {
-	members, err := GetMembersFromDB(orgname, true)
+func getActiveMembersFromDBAsMap(ctx context.Context, orgname string) ([]MemberResponse, error) {
+	members, err := GetMembersFromDB(ctx, orgname, true)
 	if err != nil {
 		return []MemberResponse{}, err
 	}
@@ -444,8 +454,8 @@ func getActiveMembersFromDBAsMap(orgname string) ([]MemberResponse, error) {
 	return mapMembers, nil
 }
 
-func getActiveMembersFromDBInPairFormat(orgname string) ([]Member, error) {
-	members, err := GetMembersFromDB(orgname, true)
+func getActiveMembersFromDBInPairFormat(ctx context.Context, orgname string) ([]Member, error) {
+	members, err := GetMembersFromDB(ctx, orgname, true)
 	if err != nil {
 		return []Member{}, err
 	}
@@ -462,7 +472,7 @@ func getActiveMembersFromDBInPairFormat(orgname string) ([]Member, error) {
 }
 
 // GetMembersFromDB : Placeholder
-func GetMembersFromDB(orgname string, onlyActive bool) ([]Member, error) {
+func GetMembersFromDB(ctx context.Context, orgname string, onlyActive bool) ([]Member, error) {
 	db, err := dbconn.Open(LocalDBConnection)
 	if err != nil {
 		return []Member{}, err
@@ -471,13 +481,15 @@ func GetMembersFromDB(orgname string, onlyActive bool) ([]Member, error) {
 
 	members := []Member{}
 
-	rows, err := db.Query(
+	rows, err := db.QueryContext(
+		ctx,
 		"SELECT organization, name, email, metadata, last_round_with, active FROM members WHERE organization = $1 ORDER BY name",
 		orgname,
 	)
 	if err != nil {
 		return members, err
 	}
+	defer rows.Close()
 
 	for rows.Next() {
 		var organization, name, email string
@@ -521,6 +533,9 @@ func GetMembersFromDB(orgname string, onlyActive bool) ([]Member, error) {
 			Metadata:      metadata,
 			LastRoundWith: lastRoundWith,
 		})
+	}
+	if err := rows.Err(); err != nil {
+		return members, err
 	}
 
 	return members, nil

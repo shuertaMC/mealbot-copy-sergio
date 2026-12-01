@@ -3,18 +3,26 @@ package dbconn
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"os"
+	"strings"
 
-	_ "github.com/lib/pq" // registers the "postgres" database/sql driver
+	"github.com/jackc/pgx/v5/pgconn"
+	_ "github.com/jackc/pgx/v5/stdlib" // registers the "pgx" database/sql driver
 )
 
 const (
 	// Driver : Name of the database/sql driver used for Postgres
-	Driver = "postgres"
+	Driver = "pgx"
 	// URLEnvVar : Environment variable holding the full database URL; set by Heroku when deployed.
 	// https://devcenter.heroku.com/articles/heroku-postgresql#provisioning-heroku-postgres
 	URLEnvVar = "DATABASE_URL"
+
+	// UniqueViolationCode : SQLSTATE reported by Postgres when a unique constraint is violated
+	UniqueViolationCode = "23505"
+	// DuplicateKeyMessage : Message text Postgres uses for unique constraint violations; used as a fallback match
+	DuplicateKeyMessage = "duplicate key value violates unique constraint"
 )
 
 // LocalConfig : Settings for connecting to a local Postgres database, used when DATABASE_URL is not set
@@ -38,4 +46,17 @@ func localDataSource(local LocalConfig) string {
 // Open : Create a database handle. The returned *sql.DB is nil if an error is returned.
 func Open(local LocalConfig) (*sql.DB, error) {
 	return sql.Open(Driver, DataSource(local))
+}
+
+// IsDuplicateKey : True if err is (or wraps) a Postgres unique constraint violation (SQLSTATE 23505).
+// Errors that do not carry a Postgres error code fall back to matching the Postgres message text.
+func IsDuplicateKey(err error) bool {
+	if err == nil {
+		return false
+	}
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) {
+		return pgErr.Code == UniqueViolationCode
+	}
+	return strings.Contains(err.Error(), DuplicateKeyMessage)
 }

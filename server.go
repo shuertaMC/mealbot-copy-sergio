@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -32,12 +33,13 @@ func (mw Middleware) ApplyFake(
 }
 
 func runTestSequence(testMode bool) {
-	err := createOrganization("ysc", "johnamadeo.daniswara@yale.edu")
+	ctx := context.Background()
+	err := createOrganization(ctx, "ysc", "johnamadeo.daniswara@yale.edu")
 	if err != nil {
 		slog.Error("command failed", "error", err)
 	}
 
-	_, err = createMembersFromCSV("ysc", "./csv/test_john3.csv")
+	_, err = createMembersFromCSV(ctx, "ysc", "./csv/test_john3.csv")
 	if err != nil {
 		slog.Error("command failed", "error", err)
 		return
@@ -45,14 +47,14 @@ func runTestSequence(testMode bool) {
 
 	i := 0
 	for i < 2 {
-		err = addRound("ysc", fmt.Sprintf("2019-01-02 %d:55:00", i))
+		err = addRound(ctx, "ysc", fmt.Sprintf("2019-01-02 %d:55:00", i))
 		if err != nil {
 			slog.Error("command failed", "error", err)
 			return
 		}
 
 		// NOTE: Do you want to actually send out emails?
-		err = runPairingRound("ysc", i, testMode)
+		err = runPairingRound(ctx, "ysc", i, testMode)
 		if err != nil {
 			slog.Error("command failed", "error", err)
 			return

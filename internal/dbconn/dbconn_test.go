@@ -1,8 +1,11 @@
 package dbconn
 
 import (
+	"errors"
+	"fmt"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -21,4 +24,13 @@ func TestOpenReturnsLazyHandle(t *testing.T) {
 	assert.NoError(t, err)
 	assert.NotNil(t, db)
 	db.Close()
+}
+
+func TestIsDuplicateKey(t *testing.T) {
+	assert.False(t, IsDuplicateKey(nil))
+	assert.False(t, IsDuplicateKey(errors.New("boom")))
+	assert.True(t, IsDuplicateKey(&pgconn.PgError{Code: UniqueViolationCode}))
+	assert.True(t, IsDuplicateKey(fmt.Errorf("wrapped: %w", &pgconn.PgError{Code: "23505"})))
+	assert.False(t, IsDuplicateKey(&pgconn.PgError{Code: "23503", Message: "other"}))
+	assert.True(t, IsDuplicateKey(errors.New("ERROR: duplicate key value violates unique constraint \"x\"")))
 }

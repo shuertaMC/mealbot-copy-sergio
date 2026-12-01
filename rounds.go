@@ -1,20 +1,18 @@
 package main
 
 import (
+	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"net/http"
 	"strconv"
-	"strings"
 
 	"github.com/johnamadeo/mealbot/internal/dbconn"
 	"github.com/johnamadeo/mealbot/internal/httpx"
 )
 
 const (
-	// NoMaxRoundErr : TODO
-	NoMaxRoundErr = "converting driver.Value type <nil>"
-
 	// TimestampFormat : Postgres timestamp string template patterns can be found in https://www.postgresql.org/docs/8.1/functions-formatting.html
 	TimestampFormat = "YYYY-MM-DD HH24:MI:ssZ"
 )
@@ -47,7 +45,7 @@ func AddRoundHandler(w http.ResponseWriter, r *http.Request) {
 	orgname := values[0]
 	roundDate := values[1]
 
-	err = addRound(orgname, roundDate)
+	err = addRound(r.Context(), orgname, roundDate)
 	if err != nil {
 		LogAndWriteStatusBadRequest(w, err, function)
 		return
@@ -80,7 +78,7 @@ func GetRoundsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rounds, err := getRoundsFromDB(orgname)
+	rounds, err := getRoundsFromDB(r.Context(), orgname)
 	if err != nil {
 		LogAndWriteStatusInternalServerError(w, err, function)
 		return
@@ -118,14 +116,15 @@ func RoundHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func getRoundsFromDB(orgname string) ([]string, error) {
+func getRoundsFromDB(ctx context.Context, orgname string) ([]string, error) {
 	db, err := dbconn.Open(LocalDBConnection)
 	if err != nil {
 		return []string{}, err
 	}
 	defer db.Close()
 
-	rows, err := db.Query(
+	rows, err := db.QueryContext(
+		ctx,
 		"SELECT to_char(scheduled_date, $1) FROM rounds WHERE organization = $2 ORDER BY id ASC",
 		TimestampFormat,
 		orgname,
@@ -133,6 +132,7 @@ func getRoundsFromDB(orgname string) ([]string, error) {
 	if err != nil {
 		return []string{}, err
 	}
+	defer rows.Close()
 
 	rounds := []string{}
 	for rows.Next() {
@@ -143,6 +143,9 @@ func getRoundsFromDB(orgname string) ([]string, error) {
 		}
 
 		rounds = append(rounds, roundDate)
+	}
+	if err := rows.Err(); err != nil {
+		return []string{}, err
 	}
 
 	return rounds, nil
@@ -174,7 +177,7 @@ func RemoveRoundHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = removeRound(orgname, roundID)
+	err = removeRound(r.Context(), orgname, roundID)
 	if err != nil {
 		LogAndWriteStatusInternalServerError(w, err, function)
 		return
@@ -211,7 +214,7 @@ func RescheduleRoundHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = rescheduleRound(orgname, roundDate, roundID)
+	err = rescheduleRound(r.Context(), orgname, roundDate, roundID)
 	if err != nil {
 		LogAndWriteStatusInternalServerError(w, err, function)
 		return
@@ -225,14 +228,15 @@ func RescheduleRoundHandler(w http.ResponseWriter, r *http.Request) {
 	)
 }
 
-func addRound(orgname string, roundDate string) error {
+func addRound(ctx context.Context, orgname string, roundDate string) error {
 	db, err := dbconn.Open(LocalDBConnection)
 	if err != nil {
 		return err
 	}
 	defer db.Close()
 
-	rows, err := db.Query(
+	rows, err := db.QueryContext(
+		ctx,
 		"SELECT MAX(id) FROM rounds WHERE organization = $1",
 		orgname,
 	)
@@ -242,17 +246,25 @@ func addRound(orgname string, roundDate string) error {
 	}
 	defer rows.Close()
 
+	// MAX(id) is NULL when the organization has no rounds yet, in which case the next round id is 0
 	maxRoundID := -1
 	for rows.Next() {
-		err := rows.Scan(&maxRoundID)
-
-		if err != nil && !strings.Contains(err.Error(), NoMaxRoundErr) {
+		var maxID sql.NullInt64
+		err := rows.Scan(&maxID)
+		if err != nil {
 			return err
+		}
+		if maxID.Valid {
+			maxRoundID = int(maxID.Int64)
 		}
 		break
 	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
 
-	_, err = db.Exec(
+	_, err = db.ExecContext(
+		ctx,
 		"INSERT INTO rounds (organization, id, scheduled_date, done) VALUES ($1, $2, $3, $4)",
 		orgname,
 		maxRoundID+1,
@@ -266,14 +278,15 @@ func addRound(orgname string, roundDate string) error {
 	return nil
 }
 
-func removeRound(orgname string, roundID int) error {
+func removeRound(ctx context.Context, orgname string, roundID int) error {
 	db, err := dbconn.Open(LocalDBConnection)
 	if err != nil {
 		return err
 	}
 	defer db.Close()
 
-	_, err = db.Exec(
+	_, err = db.ExecContext(
+		ctx,
 		"DELETE FROM rounds WHERE organization = $1 AND id = $2",
 		orgname,
 		roundID,
@@ -283,7 +296,8 @@ func removeRound(orgname string, roundID int) error {
 	}
 
 	for {
-		result, err := db.Exec(
+		result, err := db.ExecContext(
+			ctx,
 			"UPDATE rounds SET id = $1 WHERE organization = $2 AND id = $3",
 			roundID,
 			orgname,
@@ -302,14 +316,15 @@ func removeRound(orgname string, roundID int) error {
 	return nil
 }
 
-func rescheduleRound(orgname string, roundDate string, roundID int) error {
+func rescheduleRound(ctx context.Context, orgname string, roundDate string, roundID int) error {
 	db, err := dbconn.Open(LocalDBConnection)
 	if err != nil {
 		return err
 	}
 	defer db.Close()
 
-	_, err = db.Exec(
+	_, err = db.ExecContext(
+		ctx,
 		"UPDATE rounds SET scheduled_date = $1 WHERE organization = $2 AND id = $3",
 		roundDate,
 		orgname,

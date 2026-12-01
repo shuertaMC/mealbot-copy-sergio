@@ -5,7 +5,7 @@ import (
 )
 
 // DuplicateKeyErr : Error message when user tries to insert row with duplicate key
-const DuplicateKeyErr = "duplicate key value violates unique constraint"
+const DuplicateKeyErr = dbconn.DuplicateKeyMessage
 
 // LocalDBConnection :
 var LocalDBConnection = dbconn.LocalConfig{
