@@ -34,7 +34,7 @@ func GetOrganizationsHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "GET" && r.Method != "" {
 		LogAndWriteErr(
 			w,
-			errors.New("only GET requests are allowed at this route"),
+			errors.New("Only GET requests are allowed at this route"),
 			http.StatusMethodNotAllowed,
 			function,
 		)
@@ -74,7 +74,7 @@ func CreateOrganizationHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
 		LogAndWriteErr(
 			w,
-			errors.New("only POST requests are allowed at this route"),
+			errors.New("Only POST requests are allowed at this route"),
 			http.StatusMethodNotAllowed,
 			function,
 		)
@@ -127,7 +127,7 @@ func CreateOrganizationHandler(w http.ResponseWriter, r *http.Request) {
 func CrossMatchTraitHandler(w http.ResponseWriter, r *http.Request) {
 	function := "CrossMatchTraitHandler"
 	if r.Method != "POST" {
-		LogAndWriteErr(w, errors.New("only POST requests are allowed at this route"), http.StatusMethodNotAllowed, function)
+		LogAndWriteErr(w, errors.New("Only POST requests are allowed at this route"), http.StatusMethodNotAllowed, function)
 		return
 	}
 
@@ -139,7 +139,7 @@ func CrossMatchTraitHandler(w http.ResponseWriter, r *http.Request) {
 
 	bytes, err := io.ReadAll(r.Body)
 	if err != nil {
-		LogAndWriteErr(w, errors.New("malformed body"), http.StatusBadRequest, function)
+		LogAndWriteErr(w, errors.New("Malformed body."), http.StatusBadRequest, function)
 		return
 	}
 	defer func() { _ = r.Body.Close() }()
@@ -147,7 +147,7 @@ func CrossMatchTraitHandler(w http.ResponseWriter, r *http.Request) {
 	var body SetCrossMatchTraitRequestBody
 	err = json.Unmarshal(bytes, &body)
 	if err != nil {
-		LogAndWriteErr(w, errors.New("request body is malformed"), http.StatusBadRequest, function)
+		LogAndWriteErr(w, errors.New("Request body is malformed"), http.StatusBadRequest, function)
 		return
 	}
 
@@ -193,7 +193,7 @@ func getOrganizations(admin string) ([]string, error) {
 
 func createOrganization(name string, admin string) error {
 	if name == "" {
-		return errors.New("organization name cannot be an empty string")
+		return errors.New("Organization name cannot be an empty string")
 	}
 
 	db, err := server.CreateDBConnection(LocalDBConnection)

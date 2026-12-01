@@ -29,7 +29,7 @@ func AddRoundHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
 		LogAndWriteErr(
 			w,
-			errors.New("only POST requests are allowed at this route"),
+			errors.New("Only POST requests are allowed at this route"),
 			http.StatusMethodNotAllowed,
 			function,
 		)
@@ -66,7 +66,7 @@ func GetRoundsHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "GET" {
 		LogAndWriteErr(
 			w,
-			errors.New("only GET requests are allowed at this route"),
+			errors.New("Only GET requests are allowed at this route"),
 			http.StatusMethodNotAllowed,
 			function,
 		)
@@ -110,7 +110,7 @@ func RoundHandler(w http.ResponseWriter, r *http.Request) {
 	default:
 		LogAndWriteErr(
 			w,
-			errors.New("only POST and DELETE requests are allowed at this route"),
+			errors.New("Only POST and DELETE requests are allowed at this route"),
 			http.StatusMethodNotAllowed,
 			"RoundHandler",
 		)
@@ -154,7 +154,7 @@ func RemoveRoundHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "DELETE" {
 		LogAndWriteErr(
 			w,
-			errors.New("only DELETE requests are allowed at this route"),
+			errors.New("Only DELETE requests are allowed at this route"),
 			http.StatusMethodNotAllowed,
 			function,
 		)
@@ -219,7 +219,7 @@ func RescheduleRoundHandler(w http.ResponseWriter, r *http.Request) {
 
 	LogAndWrite(
 		w,
-		server.StrToBytes("Successfully changed date of the round"),
+		server.StrToBytes("Succesfully changed date of the round"), //nolint:misspell // client-visible body text, must not change
 		http.StatusCreated,
 		function,
 	)

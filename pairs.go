@@ -27,7 +27,7 @@ func GetPairsHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "GET" {
 		LogAndWriteErr(
 			w,
-			errors.New("only GET requests are allowed at this route"),
+			errors.New("Only GET requests are allowed at this route"),
 			http.StatusMethodNotAllowed,
 			function,
 		)

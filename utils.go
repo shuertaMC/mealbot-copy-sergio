@@ -8,7 +8,7 @@ import (
 func getQueryParam(r *http.Request, key string) (string, error) {
 	queries, ok := r.URL.Query()[key]
 	if !ok || len(queries) > 1 {
-		return "", errors.New("request query parameters must contain " + key)
+		return "", errors.New("Request query parameters must contain " + key)
 	}
 	return queries[0], nil
 }
@@ -18,7 +18,7 @@ func getQueryParams(r *http.Request, keys []string) ([]string, error) {
 	for _, key := range keys {
 		queries, ok := r.URL.Query()[key]
 		if !ok || len(queries) > 1 {
-			return []string{}, errors.New("request query parameters does not contain " + key)
+			return []string{}, errors.New("Request query parameters does not contain " + key)
 		}
 		values = append(values, queries[0])
 	}

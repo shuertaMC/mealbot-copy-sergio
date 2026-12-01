@@ -67,7 +67,7 @@ func GetMembersHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "GET" {
 		LogAndWriteErr(
 			w,
-			errors.New("only GET requests are allowed at this route"),
+			errors.New("Only GET requests are allowed at this route"),
 			http.StatusMethodNotAllowed,
 			function,
 		)
@@ -125,7 +125,7 @@ func CreateMembersHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
 		LogAndWriteErr(
 			w,
-			errors.New("only POST requests are allowed at this route"),
+			errors.New("Only POST requests are allowed at this route"),
 			http.StatusMethodNotAllowed,
 			function,
 		)
@@ -231,7 +231,7 @@ func createMembersFromCSV(orgname string, filename string) ([]MemberResponse, er
 				}
 				continue
 			} else {
-				err = errors.New("cSV must have a column titled 'name'")
+				err = errors.New("CSV must have a column titled 'name'")
 				return []MemberResponse{}, err
 			}
 		}
