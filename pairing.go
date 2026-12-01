@@ -1,15 +1,13 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"math/rand"
-	"os"
 	"strings"
 
 	"github.com/johnamadeo/server"
-	mailgun "github.com/mailgun/mailgun-go"
 )
 
 const (
@@ -217,7 +215,12 @@ func runPairingRound(orgname string, roundNum int, testMode bool) error {
 	members, round := runPairingAlgorithm(members, roundNum, rand.Intn)
 
 	if !testMode {
-		err = sendEmails(orgname, round, members)
+		mailer, err := NewMailgunMailerFromEnv()
+		if err != nil {
+			return err
+		}
+
+		err = sendEmails(context.Background(), mailer, orgname, round, members)
 		if err != nil {
 			return err
 		}
@@ -231,12 +234,12 @@ func runPairingRound(orgname string, roundNum int, testMode bool) error {
 	return nil
 }
 
-func sendEmails(orgname string, round Round, members MembersMap) error {
+func sendEmails(ctx context.Context, mailer Mailer, orgname string, round Round, members MembersMap) error {
 	for pair := range round.Pairs {
 		toEmails := []string{pair.ID1, pair.ID2}
 		toNames := []string{members[pair.ID1].Name, members[pair.ID2].Name}
 
-		err := sendEmail(orgname, toEmails, toNames)
+		err := sendEmail(ctx, mailer, orgname, toEmails, toNames)
 		if err != nil {
 			return err
 		}
@@ -334,21 +337,7 @@ func saveRoundInDB(round Round, members MembersMap, orgname string) error {
 	return nil
 }
 
-func sendEmail(orgname string, toEmails []string, toNames []string) error {
-	smtpAddress, ok := os.LookupEnv("MAILGUN_SMTP_LOGIN")
-	if !ok {
-		return errors.New("environment variable MAILGUN_SMTP_LOGIN not set")
-	}
-	domain, ok := os.LookupEnv("MAILGUN_DOMAIN")
-	if !ok {
-		return errors.New("environment variable MAILGUN_DOMAIN not set")
-	}
-	apiKey, ok := os.LookupEnv("MAILGUN_API_KEY")
-	if !ok {
-		return errors.New("environment variable MAILGUN_API_KEY not set")
-	}
-
-	from := fmt.Sprintf("%s Mealbot <%s>", orgname, smtpAddress)
+func sendEmail(ctx context.Context, mailer Mailer, orgname string, toEmails []string, toNames []string) error {
 	text := fmt.Sprintf(
 		"%s \n%s\n\n %s",
 		EmailIntro,
@@ -356,16 +345,12 @@ func sendEmail(orgname string, toEmails []string, toNames []string) error {
 		EmailFooter,
 	)
 
-	mg := mailgun.NewMailgun(domain, apiKey)
-	message := mg.NewMessage(
-		from,
-		EmailSubject,
-		text,
-		toEmails...,
-	)
-
-	_, _, err := mg.Send(message)
-
+	err := mailer.Send(ctx, Email{
+		FromName: fmt.Sprintf("%s Mealbot", orgname),
+		Subject:  EmailSubject,
+		Text:     text,
+		To:       toEmails,
+	})
 	if err != nil {
 		return err
 	}
