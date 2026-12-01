@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"net/http"
 	"strconv"
 
@@ -26,12 +25,7 @@ type GetRoundsResponse struct {
 func AddRoundHandler(w http.ResponseWriter, r *http.Request) {
 	function := "AddRoundHandler"
 	if r.Method != "POST" {
-		LogAndWriteErr(
-			w,
-			errors.New("Only POST requests are allowed at this route"),
-			http.StatusMethodNotAllowed,
-			function,
-		)
+		LogAndWriteStatusMethodNotAllowed(w, "POST", function)
 		return
 	}
 
@@ -63,12 +57,7 @@ func AddRoundHandler(w http.ResponseWriter, r *http.Request) {
 func GetRoundsHandler(w http.ResponseWriter, r *http.Request) {
 	function := "GetRoundsHandler"
 	if r.Method != "GET" {
-		LogAndWriteErr(
-			w,
-			errors.New("Only GET requests are allowed at this route"),
-			http.StatusMethodNotAllowed,
-			function,
-		)
+		LogAndWriteStatusMethodNotAllowed(w, "GET", function)
 		return
 	}
 
@@ -106,12 +95,7 @@ func RoundHandler(w http.ResponseWriter, r *http.Request) {
 	} else if r.Method == "DELETE" {
 		RemoveRoundHandler(w, r)
 	} else {
-		LogAndWriteErr(
-			w,
-			errors.New("Only POST and DELETE requests are allowed at this route"),
-			http.StatusMethodNotAllowed,
-			"RoundHandler",
-		)
+		LogAndWriteStatusMethodNotAllowed(w, "POST and DELETE", "RoundHandler")
 		return
 	}
 }
@@ -155,12 +139,7 @@ func getRoundsFromDB(ctx context.Context, orgname string) ([]string, error) {
 func RemoveRoundHandler(w http.ResponseWriter, r *http.Request) {
 	function := "RemoveRoundHandler"
 	if r.Method != "DELETE" {
-		LogAndWriteErr(
-			w,
-			errors.New("Only DELETE requests are allowed at this route"),
-			http.StatusMethodNotAllowed,
-			function,
-		)
+		LogAndWriteStatusMethodNotAllowed(w, "DELETE", function)
 		return
 	}
 
@@ -195,8 +174,7 @@ func RemoveRoundHandler(w http.ResponseWriter, r *http.Request) {
 func RescheduleRoundHandler(w http.ResponseWriter, r *http.Request) {
 	function := "RescheduleRoundHandler"
 	if r.Method != "POST" {
-		w.WriteHeader(http.StatusMethodNotAllowed)
-		w.Write(httpx.StrToBytes("Only POST requests are allowed at this route"))
+		LogAndWriteStatusMethodNotAllowed(w, "POST", function)
 		return
 	}
 

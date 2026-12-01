@@ -34,12 +34,7 @@ type SetCrossMatchTraitRequestBody struct {
 func GetOrganizationsHandler(w http.ResponseWriter, r *http.Request) {
 	function := "GetOrganizationsHandler"
 	if r.Method != "GET" && r.Method != "" {
-		LogAndWriteErr(
-			w,
-			errors.New("Only GET requests are allowed at this route"),
-			http.StatusMethodNotAllowed,
-			function,
-		)
+		LogAndWriteStatusMethodNotAllowed(w, "GET", function)
 		return
 	}
 
@@ -69,12 +64,7 @@ func GetOrganizationsHandler(w http.ResponseWriter, r *http.Request) {
 func CreateOrganizationHandler(w http.ResponseWriter, r *http.Request) {
 	function := "CreateOrganizationHandler"
 	if r.Method != "POST" {
-		LogAndWriteErr(
-			w,
-			errors.New("Only POST requests are allowed at this route"),
-			http.StatusMethodNotAllowed,
-			function,
-		)
+		LogAndWriteStatusMethodNotAllowed(w, "POST", function)
 		return
 	}
 
@@ -118,7 +108,7 @@ func CreateOrganizationHandler(w http.ResponseWriter, r *http.Request) {
 func CrossMatchTraitHandler(w http.ResponseWriter, r *http.Request) {
 	function := "CrossMatchTraitHandler"
 	if r.Method != "POST" {
-		LogAndWriteErr(w, errors.New("Only POST requests are allowed at this route"), http.StatusMethodNotAllowed, function)
+		LogAndWriteStatusMethodNotAllowed(w, "POST", function)
 		return
 	}
 
@@ -144,8 +134,7 @@ func CrossMatchTraitHandler(w http.ResponseWriter, r *http.Request) {
 
 	err = setCrossMatchTrait(r.Context(), orgname, body.Trait)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		w.Write(httpx.ErrToBytes(err))
+		LogAndWriteStatusInternalServerError(w, err, function)
 		return
 	}
 

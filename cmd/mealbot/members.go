@@ -67,12 +67,7 @@ func MembersHandler(w http.ResponseWriter, r *http.Request) {
 func GetMembersHandler(w http.ResponseWriter, r *http.Request) {
 	function := "GetMembersHandler"
 	if r.Method != "GET" {
-		LogAndWriteErr(
-			w,
-			errors.New("Only GET requests are allowed at this route"),
-			http.StatusMethodNotAllowed,
-			function,
-		)
+		LogAndWriteStatusMethodNotAllowed(w, "GET", function)
 		return
 	}
 
@@ -121,12 +116,7 @@ func GetMembersHandler(w http.ResponseWriter, r *http.Request) {
 func CreateMembersHandler(w http.ResponseWriter, r *http.Request) {
 	function := "CreateMembersHandler"
 	if r.Method != "POST" {
-		LogAndWriteErr(
-			w,
-			errors.New("Only POST requests are allowed at this route"),
-			http.StatusMethodNotAllowed,
-			function,
-		)
+		LogAndWriteStatusMethodNotAllowed(w, "POST", function)
 		return
 	}
 

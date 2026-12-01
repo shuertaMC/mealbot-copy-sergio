@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"log/slog"
 	"net/http"
 
@@ -27,12 +26,7 @@ type GetPairsResponse struct {
 func GetPairsHandler(w http.ResponseWriter, r *http.Request) {
 	function := "GetPairsHandler"
 	if r.Method != "GET" {
-		LogAndWriteErr(
-			w,
-			errors.New("Only GET requests are allowed at this route"),
-			http.StatusMethodNotAllowed,
-			function,
-		)
+		LogAndWriteStatusMethodNotAllowed(w, "GET", function)
 		return
 	}
 

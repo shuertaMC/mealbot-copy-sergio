@@ -21,3 +21,10 @@ func TestLogAndWrite(t *testing.T) {
 	LogAndWrite(rec, []byte("ok"), http.StatusCreated, "test")
 	assert.Equal(t, "ok", rec.Body.String())
 }
+
+func TestLogAndWriteStatusMethodNotAllowed(t *testing.T) {
+	rec := httptest.NewRecorder()
+	LogAndWriteStatusMethodNotAllowed(rec, "POST", "test")
+	assert.Equal(t, http.StatusMethodNotAllowed, rec.Code)
+	assert.JSONEq(t, `{"Message":"Only POST requests are allowed at this route"}`, rec.Body.String())
+}

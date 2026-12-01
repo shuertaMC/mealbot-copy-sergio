@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"log/slog"
 	"net/http"
 
@@ -32,4 +33,13 @@ func LogAndWriteStatusBadRequest(w http.ResponseWriter, err error, function stri
 
 func LogAndWriteStatusInternalServerError(w http.ResponseWriter, err error, function string) {
 	LogAndWriteErr(w, err, http.StatusInternalServerError, function)
+}
+
+func LogAndWriteStatusMethodNotAllowed(w http.ResponseWriter, method string, function string) {
+	LogAndWriteErr(
+		w,
+		errors.New("Only "+method+" requests are allowed at this route"),
+		http.StatusMethodNotAllowed,
+		function,
+	)
 }
