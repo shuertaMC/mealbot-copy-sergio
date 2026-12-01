@@ -51,12 +51,12 @@ func (mw *CustomJWTMiddleware) CheckJWT(
 
 	authHeader := r.Header.Get("Authorization")
 	if authHeader == "" {
-		return errors.New("No authorization header")
+		return errors.New("no authorization header")
 	}
 
 	authStr := strings.Split(authHeader, " ")
 	if len(authStr) != 2 || strings.ToLower(authStr[0]) != "bearer" {
-		return errors.New("Authorization header format must be Bearer {token}")
+		return errors.New("authorization header format must be Bearer {token}")
 	}
 
 	token := authStr[1]
@@ -66,11 +66,11 @@ func (mw *CustomJWTMiddleware) CheckJWT(
 	}
 
 	if !parsedToken.Valid {
-		return errors.New("Token is invalid")
+		return errors.New("token is invalid")
 	}
 
 	if mw.SigningMethod.Alg() != parsedToken.Header["alg"] {
-		return errors.New("Token must use 'alg' signing method")
+		return errors.New("token must use 'alg' signing method")
 	}
 
 	return nil
@@ -103,22 +103,22 @@ func GetAuthHandler(handler http.Handler) http.Handler {
 			checkAud := verifyAudience(token.Claims, Audience)
 
 			if checkAud != nil {
-				return token, errors.New("Invalid audience")
+				return token, errors.New("invalid audience")
 			}
 
 			checkIss := token.Claims.(jwt.MapClaims).VerifyIssuer(Issuer, true)
 			if !checkIss {
-				return token, errors.New("Invalid issuer")
+				return token, errors.New("invalid issuer")
 			}
 
 			cert, err := getPEMCertificate(token)
 			if err != nil {
-				return token, errors.New("PEM Certificate failed")
+				return token, errors.New("pEM Certificate failed")
 			}
 
 			result, err := jwt.ParseRSAPublicKeyFromPEM([]byte(cert))
 			if err != nil {
-				return token, errors.New("Failed to parse RSA public key from PEM certificate")
+				return token, errors.New("failed to parse RSA public key from PEM certificate")
 			}
 
 			return result, nil
@@ -141,7 +141,7 @@ func getPEMCertificate(token *jwt.Token) (string, error) {
 	if err != nil {
 		return cert, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	var jwks = Jwks{}
 	err = json.NewDecoder(resp.Body).Decode(&jwks)
@@ -158,7 +158,7 @@ func getPEMCertificate(token *jwt.Token) (string, error) {
 	}
 
 	if cert == "" {
-		err := errors.New("Unable to find appropriate key")
+		err := errors.New("unable to find appropriate key")
 		return cert, err
 	}
 
@@ -171,7 +171,7 @@ func verifyAudience(tokenClaims jwt.Claims, audience string) error {
 	claims, _ = tokenClaims.(jwt.MapClaims)
 
 	if _, ok := claims["aud"]; !ok {
-		return errors.New("No audience claim")
+		return errors.New("no audience claim")
 	}
 
 	claimsMap, _ := claims["aud"].([]interface{})
@@ -181,5 +181,5 @@ func verifyAudience(tokenClaims jwt.Claims, audience string) error {
 		}
 	}
 
-	return errors.New("Invalid audience")
+	return errors.New("invalid audience")
 }

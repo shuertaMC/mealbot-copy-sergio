@@ -14,7 +14,7 @@ func LogAndWriteErr(w http.ResponseWriter, err error, status int, function strin
 		"function": function,
 	}).Error(err)
 	w.WriteHeader(status)
-	w.Write(server.ErrToBytes(err))
+	_, _ = w.Write(server.ErrToBytes(err))
 }
 
 func LogAndWrite(w http.ResponseWriter, bytes []byte, status int, function string) {
@@ -22,7 +22,7 @@ func LogAndWrite(w http.ResponseWriter, bytes []byte, status int, function strin
 		"logger":   "logrus",
 		"function": function,
 	}).Debug(status)
-	w.Write(bytes)
+	_, _ = w.Write(bytes)
 }
 
 func LogAndWriteStatusBadRequest(w http.ResponseWriter, err error, function string) {

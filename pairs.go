@@ -27,7 +27,7 @@ func GetPairsHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "GET" {
 		LogAndWriteErr(
 			w,
-			errors.New("Only GET requests are allowed at this route"),
+			errors.New("only GET requests are allowed at this route"),
 			http.StatusMethodNotAllowed,
 			function,
 		)
@@ -57,7 +57,7 @@ func GetPairsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.WriteHeader(http.StatusOK)
-	w.Write(bytes)
+	_, _ = w.Write(bytes)
 }
 
 // getPairsFromDB : Get all the pairings for a particular organization
@@ -65,12 +65,15 @@ func getPairsFromDB(orgname string) ([][]GetPairsResponsePair, error) {
 	roundPairs := [][]GetPairsResponsePair{}
 
 	db, err := server.CreateDBConnection(LocalDBConnection)
-	defer db.Close()
 	if err != nil {
 		return roundPairs, err
 	}
+	defer func() { _ = db.Close() }()
 
 	members, err := getActiveMembersFromDBInPairFormat(orgname)
+	if err != nil {
+		return roundPairs, err
+	}
 	membersMap := map[string]Member{}
 	for _, member := range members {
 		membersMap[member.Email] = member

@@ -29,7 +29,7 @@ func AddRoundHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
 		LogAndWriteErr(
 			w,
-			errors.New("Only POST requests are allowed at this route"),
+			errors.New("only POST requests are allowed at this route"),
 			http.StatusMethodNotAllowed,
 			function,
 		)
@@ -66,7 +66,7 @@ func GetRoundsHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "GET" {
 		LogAndWriteErr(
 			w,
-			errors.New("Only GET requests are allowed at this route"),
+			errors.New("only GET requests are allowed at this route"),
 			http.StatusMethodNotAllowed,
 			function,
 		)
@@ -97,19 +97,20 @@ func GetRoundsHandler(w http.ResponseWriter, r *http.Request) {
 
 // RoundHandler : Combined HTTP handler for rounds
 func RoundHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method == "POST" {
+	switch r.Method {
+	case "POST":
 		_, err := getQueryParam(r, "roundId")
 		if err != nil {
 			AddRoundHandler(w, r)
 		} else {
 			RescheduleRoundHandler(w, r)
 		}
-	} else if r.Method == "DELETE" {
+	case "DELETE":
 		RemoveRoundHandler(w, r)
-	} else {
+	default:
 		LogAndWriteErr(
 			w,
-			errors.New("Only POST and DELETE requests are allowed at this route"),
+			errors.New("only POST and DELETE requests are allowed at this route"),
 			http.StatusMethodNotAllowed,
 			"RoundHandler",
 		)
@@ -119,10 +120,10 @@ func RoundHandler(w http.ResponseWriter, r *http.Request) {
 
 func getRoundsFromDB(orgname string) ([]string, error) {
 	db, err := server.CreateDBConnection(LocalDBConnection)
-	defer db.Close()
 	if err != nil {
 		return []string{}, err
 	}
+	defer func() { _ = db.Close() }()
 
 	rows, err := db.Query(
 		"SELECT to_char(scheduled_date, $1) FROM rounds WHERE organization = $2 ORDER BY id ASC",
@@ -153,7 +154,7 @@ func RemoveRoundHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "DELETE" {
 		LogAndWriteErr(
 			w,
-			errors.New("Only DELETE requests are allowed at this route"),
+			errors.New("only DELETE requests are allowed at this route"),
 			http.StatusMethodNotAllowed,
 			function,
 		)
@@ -192,7 +193,7 @@ func RescheduleRoundHandler(w http.ResponseWriter, r *http.Request) {
 	function := "RescheduleRoundHandler"
 	if r.Method != "POST" {
 		w.WriteHeader(http.StatusMethodNotAllowed)
-		w.Write(server.StrToBytes("Only POST requests are allowed at this route"))
+		_, _ = w.Write(server.StrToBytes("Only POST requests are allowed at this route"))
 		return
 	}
 
@@ -218,7 +219,7 @@ func RescheduleRoundHandler(w http.ResponseWriter, r *http.Request) {
 
 	LogAndWrite(
 		w,
-		server.StrToBytes("Succesfully changed date of the round"),
+		server.StrToBytes("Successfully changed date of the round"),
 		http.StatusCreated,
 		function,
 	)
@@ -226,10 +227,10 @@ func RescheduleRoundHandler(w http.ResponseWriter, r *http.Request) {
 
 func addRound(orgname string, roundDate string) error {
 	db, err := server.CreateDBConnection(LocalDBConnection)
-	defer db.Close()
 	if err != nil {
 		return err
 	}
+	defer func() { _ = db.Close() }()
 
 	rows, err := db.Query(
 		"SELECT MAX(id) FROM rounds WHERE organization = $1",
@@ -239,16 +240,15 @@ func addRound(orgname string, roundDate string) error {
 	if err != nil {
 		return err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	maxRoundID := -1
-	for rows.Next() {
+	if rows.Next() {
 		err := rows.Scan(&maxRoundID)
 
 		if err != nil && !strings.Contains(err.Error(), NoMaxRoundErr) {
 			return err
 		}
-		break
 	}
 
 	_, err = db.Exec(
@@ -267,10 +267,10 @@ func addRound(orgname string, roundDate string) error {
 
 func removeRound(orgname string, roundID int) error {
 	db, err := server.CreateDBConnection(LocalDBConnection)
-	defer db.Close()
 	if err != nil {
 		return err
 	}
+	defer func() { _ = db.Close() }()
 
 	_, err = db.Exec(
 		"DELETE FROM rounds WHERE organization = $1 AND id = $2",
@@ -303,10 +303,10 @@ func removeRound(orgname string, roundID int) error {
 
 func rescheduleRound(orgname string, roundDate string, roundID int) error {
 	db, err := server.CreateDBConnection(LocalDBConnection)
-	defer db.Close()
 	if err != nil {
 		return err
 	}
+	defer func() { _ = db.Close() }()
 
 	_, err = db.Exec(
 		"UPDATE rounds SET scheduled_date = $1 WHERE organization = $2 AND id = $3",

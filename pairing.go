@@ -143,7 +143,7 @@ func runPairingAlgorithm(members MembersMap, roundNum int, genRandomInt RandomIn
 		// Make a deep copy of the members map
 		bytes, _ := json.Marshal(members)
 		var tempMembers MembersMap
-		json.Unmarshal(bytes, &tempMembers)
+		_ = json.Unmarshal(bytes, &tempMembers)
 
 		round = NewRound(roundNum)
 		numRecentMatches := 0
@@ -256,10 +256,10 @@ func getMinimalMembersFromDB(orgname string) (MembersMap, error) {
 	}
 
 	db, err := server.CreateDBConnection(LocalDBConnection)
-	defer db.Close()
 	if err != nil {
 		return MembersMap{}, err
 	}
+	defer func() { _ = db.Close() }()
 
 	minimalMembers := MembersMap{}
 	members, err := GetMembersFromDB(orgname, true)
@@ -281,10 +281,10 @@ func getMinimalMembersFromDB(orgname string) (MembersMap, error) {
 
 func saveRoundInDB(round Round, members MembersMap, orgname string) error {
 	db, err := server.CreateDBConnection(LocalDBConnection)
-	defer db.Close()
 	if err != nil {
 		return err
 	}
+	defer func() { _ = db.Close() }()
 
 	for pair := range round.Pairs {
 		columns := "(organization, id1, id2, extraId, round)"
@@ -376,10 +376,10 @@ func sendEmail(orgname string, toEmails []string, toNames []string) error {
 
 func runPairingScheduler(testMode bool) error {
 	db, err := server.CreateDBConnection(LocalDBConnection)
-	defer db.Close()
 	if err != nil {
 		return err
 	}
+	defer func() { _ = db.Close() }()
 
 	rows, err := db.Query(
 		"SELECT organization, id FROM rounds WHERE scheduled_date < now() AT TIME ZONE 'utc' AND done = false",

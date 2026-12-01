@@ -34,7 +34,7 @@ func GetOrganizationsHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "GET" && r.Method != "" {
 		LogAndWriteErr(
 			w,
-			errors.New("Only GET requests are allowed at this route"),
+			errors.New("only GET requests are allowed at this route"),
 			http.StatusMethodNotAllowed,
 			function,
 		)
@@ -74,7 +74,7 @@ func CreateOrganizationHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
 		LogAndWriteErr(
 			w,
-			errors.New("Only POST requests are allowed at this route"),
+			errors.New("only POST requests are allowed at this route"),
 			http.StatusMethodNotAllowed,
 			function,
 		)
@@ -86,7 +86,7 @@ func CreateOrganizationHandler(w http.ResponseWriter, r *http.Request) {
 		LogAndWriteStatusBadRequest(w, err, function)
 		return
 	}
-	defer r.Body.Close()
+	defer func() { _ = r.Body.Close() }()
 
 	var body CreateOrganizationRequestBody
 	err = json.Unmarshal(bytes, &body)
@@ -127,7 +127,7 @@ func CreateOrganizationHandler(w http.ResponseWriter, r *http.Request) {
 func CrossMatchTraitHandler(w http.ResponseWriter, r *http.Request) {
 	function := "CrossMatchTraitHandler"
 	if r.Method != "POST" {
-		LogAndWriteErr(w, errors.New("Only POST requests are allowed at this route"), http.StatusMethodNotAllowed, function)
+		LogAndWriteErr(w, errors.New("only POST requests are allowed at this route"), http.StatusMethodNotAllowed, function)
 		return
 	}
 
@@ -139,22 +139,22 @@ func CrossMatchTraitHandler(w http.ResponseWriter, r *http.Request) {
 
 	bytes, err := io.ReadAll(r.Body)
 	if err != nil {
-		LogAndWriteErr(w, errors.New("Malformed body."), http.StatusBadRequest, function)
+		LogAndWriteErr(w, errors.New("malformed body"), http.StatusBadRequest, function)
 		return
 	}
-	defer r.Body.Close()
+	defer func() { _ = r.Body.Close() }()
 
 	var body SetCrossMatchTraitRequestBody
 	err = json.Unmarshal(bytes, &body)
 	if err != nil {
-		LogAndWriteErr(w, errors.New("Request body is malformed"), http.StatusBadRequest, function)
+		LogAndWriteErr(w, errors.New("request body is malformed"), http.StatusBadRequest, function)
 		return
 	}
 
 	err = setCrossMatchTrait(orgname, body.Trait)
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
-		w.Write(server.ErrToBytes(err))
+		_, _ = w.Write(server.ErrToBytes(err))
 		return
 	}
 
@@ -164,10 +164,10 @@ func CrossMatchTraitHandler(w http.ResponseWriter, r *http.Request) {
 // GetOrganizations :
 func getOrganizations(admin string) ([]string, error) {
 	db, err := server.CreateDBConnection(LocalDBConnection)
-	defer db.Close()
 	if err != nil {
 		return []string{}, err
 	}
+	defer func() { _ = db.Close() }()
 
 	rows, err := db.Query(
 		"SELECT name FROM organizations WHERE admin = $1",
@@ -193,14 +193,14 @@ func getOrganizations(admin string) ([]string, error) {
 
 func createOrganization(name string, admin string) error {
 	if name == "" {
-		return errors.New("Organization name cannot be an empty string")
+		return errors.New("organization name cannot be an empty string")
 	}
 
 	db, err := server.CreateDBConnection(LocalDBConnection)
-	defer db.Close()
 	if err != nil {
 		return err
 	}
+	defer func() { _ = db.Close() }()
 
 	_, err = db.Exec(
 		"INSERT INTO organizations (name, admin) VALUES ($1, $2)",
@@ -217,10 +217,10 @@ func createOrganization(name string, admin string) error {
 // GetCrossMatchTrait : Placeholder
 func GetCrossMatchTrait(orgname string) (string, error) {
 	db, err := server.CreateDBConnection(LocalDBConnection)
-	defer db.Close()
 	if err != nil {
 		return "", err
 	}
+	defer func() { _ = db.Close() }()
 
 	rows, err := db.Query(
 		"SELECT cross_match_trait FROM organizations WHERE name = $1",
@@ -231,12 +231,11 @@ func GetCrossMatchTrait(orgname string) (string, error) {
 	}
 
 	var crossMatchTraitSQL sql.NullString
-	for rows.Next() {
+	if rows.Next() {
 		err := rows.Scan(&crossMatchTraitSQL)
 		if err != nil {
 			return "", err
 		}
-		break
 	}
 
 	crossMatchTrait := ""
@@ -249,10 +248,10 @@ func GetCrossMatchTrait(orgname string) (string, error) {
 
 func setCrossMatchTrait(orgname string, crossMatchTrait string) error {
 	db, err := server.CreateDBConnection(LocalDBConnection)
-	defer db.Close()
 	if err != nil {
 		return err
 	}
+	defer func() { _ = db.Close() }()
 
 	_, err = db.Exec(
 		"UPDATE organizations SET cross_match_trait = $1 WHERE name = $2",

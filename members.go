@@ -53,9 +53,10 @@ type GetMembersResponse struct {
 
 // MembersHandler : Combined handlers for create and retrieving members
 func MembersHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method == "POST" {
+	switch r.Method {
+	case "POST":
 		CreateMembersHandler(w, r)
-	} else if r.Method == "GET" {
+	case "GET":
 		GetMembersHandler(w, r)
 	}
 }
@@ -66,7 +67,7 @@ func GetMembersHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "GET" {
 		LogAndWriteErr(
 			w,
-			errors.New("Only GET requests are allowed at this route"),
+			errors.New("only GET requests are allowed at this route"),
 			http.StatusMethodNotAllowed,
 			function,
 		)
@@ -124,7 +125,7 @@ func CreateMembersHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
 		LogAndWriteErr(
 			w,
-			errors.New("Only POST requests are allowed at this route"),
+			errors.New("only POST requests are allowed at this route"),
 			http.StatusMethodNotAllowed,
 			function,
 		)
@@ -149,7 +150,7 @@ func CreateMembersHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	defer formFile.Close()
+	defer func() { _ = formFile.Close() }()
 
 	filename := filepath.Join(CSVPath, handler.Filename)
 
@@ -158,7 +159,7 @@ func CreateMembersHandler(w http.ResponseWriter, r *http.Request) {
 		LogAndWriteStatusInternalServerError(w, err, function)
 		return
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	_, err = io.Copy(file, formFile)
 	if err != nil {
@@ -230,7 +231,7 @@ func createMembersFromCSV(orgname string, filename string) ([]MemberResponse, er
 				}
 				continue
 			} else {
-				err = errors.New("CSV must have a column titled 'name'")
+				err = errors.New("cSV must have a column titled 'name'")
 				return []MemberResponse{}, err
 			}
 		}
@@ -239,11 +240,12 @@ func createMembersFromCSV(orgname string, filename string) ([]MemberResponse, er
 		email := ""
 		metadata := map[string]string{}
 		for i, val := range row {
-			if headers[i] == "name" {
+			switch headers[i] {
+			case "name":
 				name = strings.Trim(val, " ")
-			} else if headers[i] == "email" {
+			case "email":
 				email = strings.Trim(val, " ")
-			} else {
+			default:
 				metadata[headers[i]] = val
 			}
 		}
@@ -286,10 +288,10 @@ func createMembersFromCSV(orgname string, filename string) ([]MemberResponse, er
 // rollback if insertion of multiple members fails halfway
 func saveMembersInDB(orgname string, newMembers []Member) error {
 	db, err := server.CreateDBConnection(LocalDBConnection)
-	defer db.Close()
 	if err != nil {
 		return err
 	}
+	defer func() { _ = db.Close() }()
 
 	newMembersMap := map[string]Member{}
 	for _, member := range newMembers {
@@ -408,6 +410,9 @@ func saveMembersInDB(orgname string, newMembers []Member) error {
 				orgname,
 				member.Email,
 			)
+			if err != nil {
+				return err
+			}
 		}
 	}
 
@@ -420,6 +425,9 @@ func saveMembersInDB(orgname string, newMembers []Member) error {
 				orgname,
 				email,
 			)
+			if err != nil {
+				return err
+			}
 		}
 	}
 
@@ -463,10 +471,10 @@ func getActiveMembersFromDBInPairFormat(orgname string) ([]Member, error) {
 // GetMembersFromDB : Placeholder
 func GetMembersFromDB(orgname string, onlyActive bool) ([]Member, error) {
 	db, err := server.CreateDBConnection(LocalDBConnection)
-	defer db.Close()
 	if err != nil {
 		return []Member{}, err
 	}
+	defer func() { _ = db.Close() }()
 
 	members := []Member{}
 

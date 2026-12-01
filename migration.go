@@ -9,10 +9,10 @@ import (
 
 func migrateToLastRoundWithForPairing() error {
 	db, err := server.CreateDBConnection(LocalDBConnection)
-	defer db.Close()
 	if err != nil {
 		return err
 	}
+	defer func() { _ = db.Close() }()
 
 	rows, err := db.Query("SELECT name FROM organizations")
 	if err != nil {

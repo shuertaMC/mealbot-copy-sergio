@@ -32,42 +32,11 @@ func (mw Middleware) ApplyFake(
 	return http.Handler(http.HandlerFunc(coreHandler))
 }
 
-func runTestSequence(testMode bool) {
-	err := createOrganization("ysc", "johnamadeo.daniswara@yale.edu")
-	if err != nil {
-		fmt.Println(err)
-	}
-
-	_, err = createMembersFromCSV("ysc", "./csv/test_john3.csv")
-	if err != nil {
-		fmt.Println(err)
-		return
-	}
-
-	i := 0
-	for i < 2 {
-		err = addRound("ysc", fmt.Sprintf("2019-01-02 %d:55:00", i))
-		if err != nil {
-			fmt.Println(err)
-			return
-		}
-
-		// NOTE: Do you want to actually send out emails?
-		err = runPairingRound("ysc", i, testMode)
-		if err != nil {
-			fmt.Println(err)
-			return
-		}
-
-		i++
-	}
-}
-
 // HealthzHandler : Unauthenticated liveness probe
 func HealthzHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte(`{"status":"ok"}`))
+	_, _ = w.Write([]byte(`{"status":"ok"}`))
 }
 
 // newServeMux : Register all routes; /healthz and static files are unauthenticated
@@ -101,23 +70,21 @@ func main() {
 
 	args := os.Args
 	if len(args) == 2 {
-		if args[1] == "pair" {
-			// runTestSequence(true)
+		switch args[1] {
+		case "pair":
 			err := runPairingScheduler(false)
 			if err != nil {
 				fmt.Println(err)
 			}
-			return
-		} else if args[1] == "migrate" {
+		case "migrate":
 			err := migrateToLastRoundWithForPairing()
 			if err != nil {
 				fmt.Println(err)
 			}
-			return
-		} else {
+		default:
 			fmt.Printf("argument '%s' not recognized", args[1])
-			return
 		}
+		return
 	}
 
 	log.Fatal(http.ListenAndServe(":"+cfg.Port, newServeMux()))
