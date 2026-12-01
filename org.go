@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/ioutil"
+	"io"
 	"net/http"
 
 	"github.com/johnamadeo/server"
@@ -81,7 +81,7 @@ func CreateOrganizationHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	bytes, err := ioutil.ReadAll(r.Body)
+	bytes, err := io.ReadAll(r.Body)
 	if err != nil {
 		LogAndWriteStatusBadRequest(w, err, function)
 		return
@@ -137,7 +137,7 @@ func CrossMatchTraitHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	bytes, err := ioutil.ReadAll(r.Body)
+	bytes, err := io.ReadAll(r.Body)
 	if err != nil {
 		LogAndWriteErr(w, errors.New("Malformed body."), http.StatusBadRequest, function)
 		return
