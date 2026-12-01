@@ -24,3 +24,8 @@ func getQueryParams(r *http.Request, keys []string) ([]string, error) {
 	}
 	return values, nil
 }
+
+// lintBreakUnused is intentionally unused so the lint script reports a failure.
+func lintBreakUnused() int {
+	return 1
+}
