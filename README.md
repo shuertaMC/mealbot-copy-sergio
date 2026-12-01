@@ -11,8 +11,12 @@
 - NOTE: If the steps above for the database aren't super clear, please check out official Postgres documentation. For help on SQL syntax, check out [PostgreSQL Tutorial](http://www.postgresqltutorial.com/)
 
 ## Go 
-- Build the project ('go build ./')
-- Run the executable ('./mealbot' or './mealbot pair')
+- Layout: the `main` package lives in `cmd/mealbot/`, shared helpers in `internal/`
+- Build the project from the repository root (`go build -o bin/mealbot ./cmd/mealbot`)
+- Run the executable from the repository root so `./static` and `./csv` resolve (`bin/mealbot`, `bin/mealbot pair` or `bin/mealbot migrate`); the static directory can be changed with `STATIC_DIR`
+- `GET /health` returns `{"status":"ok"}` without authentication or a database connection
+- The server shuts down gracefully on SIGINT/SIGTERM
+- Run the tests with `go test ./...`
 
 ## Configuration
 Mealbot is configured through environment variables (see `.env.example`, which the app does not load itself; export the variables or use your process manager). Defaults equal the previously hardcoded values.
@@ -30,6 +34,7 @@ Mealbot is configured through environment variables (see `.env.example`, which t
 | `CORS_ALLOWED_METHODS` | `GET, POST, DELETE` | `Access-Control-Allow-Methods` |
 | `MAILGUN_SMTP_LOGIN`, `MAILGUN_DOMAIN`, `MAILGUN_API_KEY` | none (required by `mealbot pair`) | Mailgun credentials |
 | `PORT` | `8080` | HTTP port |
+| `STATIC_DIR` | `./static` | Directory of static files served at `/` |
 
 # Miscellanea
 - Package management is handled w/ Go Modules (https://blog.golang.org/using-go-modules)

@@ -13,6 +13,13 @@ import (
 	"time"
 )
 
+const (
+	// StaticDirEnvVar : Environment variable naming the directory of static files served at /
+	StaticDirEnvVar = "STATIC_DIR"
+	// DefaultStaticDir : Static files directory, relative to the working directory
+	DefaultStaticDir = "./static"
+)
+
 // HTTP server timeouts and the grace period given to in-flight requests on shutdown
 const (
 	ReadHeaderTimeout = 10 * time.Second
@@ -171,6 +178,11 @@ func main() {
 		port = "8080"
 	}
 
+	staticDir := os.Getenv(StaticDirEnvVar)
+	if staticDir == "" {
+		staticDir = DefaultStaticDir
+	}
+
 	ln, err := net.Listen("tcp", ":"+port)
 	if err != nil {
 		slog.Error("server stopped", "error", err)
@@ -180,7 +192,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	srv := newHTTPServer(ln.Addr().String(), newServeMux(mw, "./static"))
+	srv := newHTTPServer(ln.Addr().String(), newServeMux(mw, staticDir))
 	slog.Info("server listening", "addr", ln.Addr().String())
 	if err := serve(ctx, srv, ln); err != nil {
 		slog.Error("server stopped", "error", err)

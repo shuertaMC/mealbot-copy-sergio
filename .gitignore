@@ -7,6 +7,7 @@ __pycache__/
 *.pyo
 
 # Built binary
+/bin/
 /mealbot
 
 # Local environment (use .env.example as a template)
