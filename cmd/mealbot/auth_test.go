@@ -42,6 +42,11 @@ func newCert(t *testing.T, key *rsa.PrivateKey) string {
 
 func newAuthFixture(t *testing.T) *authFixture {
 	t.Helper()
+	// Pin Auth0 settings so ambient AUTH0_* env vars cannot change the expected iss/aud.
+	t.Setenv("AUTH0_ISSUER", Issuer)
+	t.Setenv("AUTH0_AUDIENCE", Audience)
+	t.Setenv("AUTH0_JWKS_URL", JSONWebKeySet)
+
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	require.NoError(t, err)
 	cert := newCert(t, key)
