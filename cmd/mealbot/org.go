@@ -43,18 +43,13 @@ func GetOrganizationsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	queries, ok := r.URL.Query()["admin"]
-	if !ok || len(queries) > 1 {
-		LogAndWriteErr(
-			w,
-			errors.New("request query parameters must contain 'admin'"),
-			http.StatusBadRequest,
-			function,
-		)
+	admin, err := getQueryParam(r, "admin")
+	if err != nil {
+		LogAndWriteStatusBadRequest(w, err, function)
 		return
 	}
 
-	organizations, err := getOrganizations(r.Context(), queries[0])
+	organizations, err := getOrganizations(r.Context(), admin)
 	if err != nil {
 		LogAndWriteStatusInternalServerError(w, err, function)
 		return
@@ -97,17 +92,11 @@ func CreateOrganizationHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	queries, ok := r.URL.Query()["admin"]
-	if !ok || len(queries) > 1 {
-		LogAndWriteErr(
-			w,
-			errors.New("request query parameters must contain 'admin'"),
-			http.StatusBadRequest,
-			function,
-		)
+	admin, err := getQueryParam(r, "admin")
+	if err != nil {
+		LogAndWriteStatusBadRequest(w, err, function)
 		return
 	}
-	admin := queries[0]
 
 	fmt.Println(body.Organization, admin)
 
