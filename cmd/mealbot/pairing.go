@@ -216,7 +216,7 @@ func runPairingRound(ctx context.Context, orgname string, roundNum int, testMode
 
 	members, round := runPairingAlgorithm(members, roundNum, rand.Intn)
 
-	if !testMode {
+	if !testMode && len(round.Pairs) > 0 {
 		mailer, err := NewMailgunMailerFromEnv()
 		if err != nil {
 			return err
