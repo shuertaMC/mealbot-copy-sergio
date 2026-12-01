@@ -432,3 +432,58 @@ func TestIntegrationPairs(t *testing.T) {
 		assert.Contains(t, rec.Body.String(), `"roundPairs"`)
 	})
 }
+
+func TestIntegrationMigrateToLastRoundWith(t *testing.T) {
+	db := setupDB(t)
+	ctx := context.Background()
+	require.NoError(t, createOrganization(ctx, "ysc", "admin@example.com"))
+	require.NoError(t, createOrganization(ctx, "other", "admin@example.com"))
+
+	_, err := createMembersFromCSV(ctx, "ysc", writeCSV(t, "Name,Email\nAnn,ann@example.com\nBob,bob@example.com\nCy,cy@example.com\nDee,dee@example.com\n"))
+	require.NoError(t, err)
+	_, err = createMembersFromCSV(ctx, "other", writeCSV(t, "Name,Email\nEve,eve@example.com\n"))
+	require.NoError(t, err)
+
+	// Dee is deactivated, so the migration must leave her stored data alone
+	_, err = db.ExecContext(ctx, "UPDATE members SET active = false, last_round_with = $1 WHERE organization = $2 AND email = $3",
+		`{"old@example.com": 7}`, "ysc", "dee@example.com")
+	require.NoError(t, err)
+	// Stale data on an active member must be rebuilt from the pairings
+	_, err = db.ExecContext(ctx, "UPDATE members SET last_round_with = $1 WHERE organization = $2 AND email = $3",
+		`{"stale@example.com": 5}`, "ysc", "ann@example.com")
+	require.NoError(t, err)
+
+	require.NoError(t, addRound(ctx, "ysc", "2019-01-01 10:55:00"))
+	require.NoError(t, addRound(ctx, "ysc", "2019-01-08 10:55:00"))
+	for _, p := range []struct {
+		a, b  string
+		round int
+	}{
+		{"ann@example.com", "bob@example.com", 0},
+		{"ann@example.com", "cy@example.com", 1},
+	} {
+		_, err := db.ExecContext(ctx,
+			"INSERT INTO pairs (organization, id1, id2, extraId, round) VALUES ($1, $2, $3, $4, $5)",
+			"ysc", p.a, p.b, "", p.round)
+		require.NoError(t, err)
+	}
+
+	require.NoError(t, migrateToLastRoundWithForPairing())
+
+	lastRoundWith := func(org string) map[string]map[string]int {
+		members, err := GetMembersFromDB(ctx, org, false)
+		require.NoError(t, err)
+		out := map[string]map[string]int{}
+		for _, m := range members {
+			out[m.Email] = m.LastRoundWith
+		}
+		return out
+	}
+
+	ysc := lastRoundWith("ysc")
+	assert.Equal(t, map[string]int{"bob@example.com": 0, "cy@example.com": 1}, ysc["ann@example.com"])
+	assert.Equal(t, map[string]int{"ann@example.com": 0}, ysc["bob@example.com"])
+	assert.Equal(t, map[string]int{"ann@example.com": 1}, ysc["cy@example.com"])
+	assert.Equal(t, map[string]int{"old@example.com": 7}, ysc["dee@example.com"])
+	assert.Empty(t, lastRoundWith("other")["eve@example.com"])
+}
