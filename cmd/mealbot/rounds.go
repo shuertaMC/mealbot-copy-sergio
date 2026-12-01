@@ -66,11 +66,7 @@ func GetRoundsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rounds, err := getRoundsFromDB(r.Context(), orgname)
-	if err != nil {
-		LogAndWriteStatusInternalServerError(w, err, function)
-		return
-	}
+	rounds, _ := getRoundsFromDB(r.Context(), orgname)
 
 	resp := GetRoundsResponse{Rounds: rounds}
 	bytes, err := json.Marshal(resp)
@@ -243,7 +239,7 @@ func addRound(ctx context.Context, orgname string, roundDate string) error {
 		ctx,
 		"INSERT INTO rounds (organization, id, scheduled_date, done) VALUES ($1, $2, $3, $4)",
 		orgname,
-		maxRoundID+1,
+		maxRoundID,
 		roundDate,
 		false,
 	)
