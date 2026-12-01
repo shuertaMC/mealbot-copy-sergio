@@ -18,7 +18,7 @@ WORKDIR /app
 
 COPY --from=builder /out/mealbot /app/bin/mealbot
 COPY static/ /app/static/
-COPY csv/ /app/csv/
+COPY --chown=nonroot:nonroot csv/ /app/csv/
 COPY schema.sql /app/schema.sql
 
 ENV PORT=8080 \
