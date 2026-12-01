@@ -12,7 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/johnamadeo/server"
+	"github.com/johnamadeo/mealbot/internal/dbconn"
+	"github.com/johnamadeo/mealbot/internal/jsonb"
 )
 
 const (
@@ -285,11 +286,11 @@ func createMembersFromCSV(orgname string, filename string) ([]MemberResponse, er
 // TODO: Use transactions!!! Current implementation is brittle since it does
 // rollback if insertion of multiple members fails halfway
 func saveMembersInDB(orgname string, newMembers []Member) error {
-	db, err := server.CreateDBConnection(LocalDBConnection)
-	defer db.Close()
+	db, err := dbconn.Open(LocalDBConnection)
 	if err != nil {
 		return err
 	}
+	defer db.Close()
 
 	newMembersMap := map[string]Member{}
 	for _, member := range newMembers {
@@ -389,8 +390,8 @@ func saveMembersInDB(orgname string, newMembers []Member) error {
 				member.Organization,
 				member.Email,
 				member.Name,
-				server.JSONB(metadataBytes),
-				server.JSONB(lastRoundWithBytes),
+				jsonb.JSONB(metadataBytes),
+				jsonb.JSONB(lastRoundWithBytes),
 				true,
 			)
 
@@ -402,8 +403,8 @@ func saveMembersInDB(orgname string, newMembers []Member) error {
 			_, err = db.Exec(
 				"UPDATE members SET name = $1, metadata = $2, last_round_with = $3, active = $4 WHERE organization = $5 AND email = $6",
 				member.Name,
-				server.JSONB(metadataBytes),
-				server.JSONB(lastRoundWithBytes),
+				jsonb.JSONB(metadataBytes),
+				jsonb.JSONB(lastRoundWithBytes),
 				true,
 				orgname,
 				member.Email,
@@ -462,11 +463,11 @@ func getActiveMembersFromDBInPairFormat(orgname string) ([]Member, error) {
 
 // GetMembersFromDB : Placeholder
 func GetMembersFromDB(orgname string, onlyActive bool) ([]Member, error) {
-	db, err := server.CreateDBConnection(LocalDBConnection)
-	defer db.Close()
+	db, err := dbconn.Open(LocalDBConnection)
 	if err != nil {
 		return []Member{}, err
 	}
+	defer db.Close()
 
 	members := []Member{}
 
@@ -480,7 +481,7 @@ func GetMembersFromDB(orgname string, onlyActive bool) ([]Member, error) {
 
 	for rows.Next() {
 		var organization, name, email string
-		var metadataJSON, lastRoundWithJSON server.JSONB
+		var metadataJSON, lastRoundWithJSON jsonb.JSONB
 		var active bool
 		err := rows.Scan(&organization, &name, &email, &metadataJSON, &lastRoundWithJSON, &active)
 		if err != nil {

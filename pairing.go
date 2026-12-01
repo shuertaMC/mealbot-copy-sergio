@@ -7,7 +7,8 @@ import (
 	"math/rand"
 	"strings"
 
-	"github.com/johnamadeo/server"
+	"github.com/johnamadeo/mealbot/internal/dbconn"
+	"github.com/johnamadeo/mealbot/internal/jsonb"
 )
 
 const (
@@ -258,11 +259,11 @@ func getMinimalMembersFromDB(orgname string) (MembersMap, error) {
 		return MembersMap{}, err
 	}
 
-	db, err := server.CreateDBConnection(LocalDBConnection)
-	defer db.Close()
+	db, err := dbconn.Open(LocalDBConnection)
 	if err != nil {
 		return MembersMap{}, err
 	}
+	defer db.Close()
 
 	minimalMembers := MembersMap{}
 	members, err := GetMembersFromDB(orgname, true)
@@ -283,11 +284,11 @@ func getMinimalMembersFromDB(orgname string) (MembersMap, error) {
 }
 
 func saveRoundInDB(round Round, members MembersMap, orgname string) error {
-	db, err := server.CreateDBConnection(LocalDBConnection)
-	defer db.Close()
+	db, err := dbconn.Open(LocalDBConnection)
 	if err != nil {
 		return err
 	}
+	defer db.Close()
 
 	for pair := range round.Pairs {
 		columns := "(organization, id1, id2, extraId, round)"
@@ -315,7 +316,7 @@ func saveRoundInDB(round Round, members MembersMap, orgname string) error {
 
 		_, err = db.Exec(
 			"UPDATE members SET last_round_with = $1 WHERE organization = $2 AND email = $3",
-			server.JSONB(bytes),
+			jsonb.JSONB(bytes),
 			orgname,
 			member.ID,
 		)
@@ -360,11 +361,11 @@ func sendEmail(ctx context.Context, mailer Mailer, orgname string, toEmails []st
 }
 
 func runPairingScheduler(testMode bool) error {
-	db, err := server.CreateDBConnection(LocalDBConnection)
-	defer db.Close()
+	db, err := dbconn.Open(LocalDBConnection)
 	if err != nil {
 		return err
 	}
+	defer db.Close()
 
 	rows, err := db.Query(
 		"SELECT organization, id FROM rounds WHERE scheduled_date < now() AT TIME ZONE 'utc' AND done = false",

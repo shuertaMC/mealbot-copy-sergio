@@ -4,15 +4,16 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/johnamadeo/server"
+	"github.com/johnamadeo/mealbot/internal/dbconn"
+	"github.com/johnamadeo/mealbot/internal/jsonb"
 )
 
 func migrateToLastRoundWithForPairing() error {
-	db, err := server.CreateDBConnection(LocalDBConnection)
-	defer db.Close()
+	db, err := dbconn.Open(LocalDBConnection)
 	if err != nil {
 		return err
 	}
+	defer db.Close()
 
 	rows, err := db.Query("SELECT name FROM organizations")
 	if err != nil {
@@ -77,7 +78,7 @@ func migrateToLastRoundWithForPairing() error {
 
 			_, err = db.Exec(
 				"UPDATE members SET last_round_with = $1 WHERE organization = $2 AND email = $3",
-				server.JSONB(bytes),
+				jsonb.JSONB(bytes),
 				org,
 				member.Email,
 			)

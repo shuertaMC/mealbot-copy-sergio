@@ -6,7 +6,7 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/johnamadeo/server"
+	"github.com/johnamadeo/mealbot/internal/dbconn"
 )
 
 // GetPairsResponsePair : Data structure for a pairing
@@ -64,11 +64,11 @@ func GetPairsHandler(w http.ResponseWriter, r *http.Request) {
 func getPairsFromDB(orgname string) ([][]GetPairsResponsePair, error) {
 	roundPairs := [][]GetPairsResponsePair{}
 
-	db, err := server.CreateDBConnection(LocalDBConnection)
-	defer db.Close()
+	db, err := dbconn.Open(LocalDBConnection)
 	if err != nil {
 		return roundPairs, err
 	}
+	defer db.Close()
 
 	members, err := getActiveMembersFromDBInPairFormat(orgname)
 	membersMap := map[string]Member{}

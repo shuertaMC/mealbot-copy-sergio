@@ -7,7 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/johnamadeo/server"
+	"github.com/johnamadeo/mealbot/internal/dbconn"
+	"github.com/johnamadeo/mealbot/internal/httpx"
 )
 
 const (
@@ -54,7 +55,7 @@ func AddRoundHandler(w http.ResponseWriter, r *http.Request) {
 
 	LogAndWrite(
 		w,
-		server.StrToBytes("Successfully scheduled a new round"),
+		httpx.StrToBytes("Successfully scheduled a new round"),
 		http.StatusCreated,
 		function,
 	)
@@ -118,11 +119,11 @@ func RoundHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func getRoundsFromDB(orgname string) ([]string, error) {
-	db, err := server.CreateDBConnection(LocalDBConnection)
-	defer db.Close()
+	db, err := dbconn.Open(LocalDBConnection)
 	if err != nil {
 		return []string{}, err
 	}
+	defer db.Close()
 
 	rows, err := db.Query(
 		"SELECT to_char(scheduled_date, $1) FROM rounds WHERE organization = $2 ORDER BY id ASC",
@@ -181,7 +182,7 @@ func RemoveRoundHandler(w http.ResponseWriter, r *http.Request) {
 
 	LogAndWrite(
 		w,
-		server.StrToBytes("Successfully removed round"),
+		httpx.StrToBytes("Successfully removed round"),
 		http.StatusCreated,
 		function,
 	)
@@ -192,7 +193,7 @@ func RescheduleRoundHandler(w http.ResponseWriter, r *http.Request) {
 	function := "RescheduleRoundHandler"
 	if r.Method != "POST" {
 		w.WriteHeader(http.StatusMethodNotAllowed)
-		w.Write(server.StrToBytes("Only POST requests are allowed at this route"))
+		w.Write(httpx.StrToBytes("Only POST requests are allowed at this route"))
 		return
 	}
 
@@ -218,18 +219,18 @@ func RescheduleRoundHandler(w http.ResponseWriter, r *http.Request) {
 
 	LogAndWrite(
 		w,
-		server.StrToBytes("Succesfully changed date of the round"),
+		httpx.StrToBytes("Succesfully changed date of the round"),
 		http.StatusCreated,
 		function,
 	)
 }
 
 func addRound(orgname string, roundDate string) error {
-	db, err := server.CreateDBConnection(LocalDBConnection)
-	defer db.Close()
+	db, err := dbconn.Open(LocalDBConnection)
 	if err != nil {
 		return err
 	}
+	defer db.Close()
 
 	rows, err := db.Query(
 		"SELECT MAX(id) FROM rounds WHERE organization = $1",
@@ -266,11 +267,11 @@ func addRound(orgname string, roundDate string) error {
 }
 
 func removeRound(orgname string, roundID int) error {
-	db, err := server.CreateDBConnection(LocalDBConnection)
-	defer db.Close()
+	db, err := dbconn.Open(LocalDBConnection)
 	if err != nil {
 		return err
 	}
+	defer db.Close()
 
 	_, err = db.Exec(
 		"DELETE FROM rounds WHERE organization = $1 AND id = $2",
@@ -302,11 +303,11 @@ func removeRound(orgname string, roundID int) error {
 }
 
 func rescheduleRound(orgname string, roundDate string, roundID int) error {
-	db, err := server.CreateDBConnection(LocalDBConnection)
-	defer db.Close()
+	db, err := dbconn.Open(LocalDBConnection)
 	if err != nil {
 		return err
 	}
+	defer db.Close()
 
 	_, err = db.Exec(
 		"UPDATE rounds SET scheduled_date = $1 WHERE organization = $2 AND id = $3",
