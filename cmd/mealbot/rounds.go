@@ -261,7 +261,14 @@ func removeRound(ctx context.Context, orgname string, roundID int) error {
 	}
 	defer db.Close()
 
-	_, err = db.ExecContext(
+	// Delete and renumber atomically so a cancelled request cannot leave a gap in round ids
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	_, err = tx.ExecContext(
 		ctx,
 		"DELETE FROM rounds WHERE organization = $1 AND id = $2",
 		orgname,
@@ -272,7 +279,7 @@ func removeRound(ctx context.Context, orgname string, roundID int) error {
 	}
 
 	for {
-		result, err := db.ExecContext(
+		result, err := tx.ExecContext(
 			ctx,
 			"UPDATE rounds SET id = $1 WHERE organization = $2 AND id = $3",
 			roundID,
@@ -289,7 +296,7 @@ func removeRound(ctx context.Context, orgname string, roundID int) error {
 		roundID++
 	}
 
-	return nil
+	return tx.Commit()
 }
 
 func rescheduleRound(ctx context.Context, orgname string, roundDate string, roundID int) error {
