@@ -17,6 +17,8 @@
 - `GET /health` returns `{"status":"ok"}` without authentication or a database connection
 - The server shuts down gracefully on SIGINT/SIGTERM
 - Run the tests with `go test ./...`
+- Postgres integration tests (testcontainers-go, need Docker; they skip when Docker is unavailable or with `-short`): `go test -tags integration ./cmd/mealbot/`
+- Container image: `docker build -t mealbot .` then `docker run -p 8080:8080 -e DATABASE_URL=... mealbot`
 
 ## Configuration
 Mealbot is configured through environment variables (see `.env.example`, which the app does not load itself; export the variables or use your process manager). Defaults equal the previously hardcoded values.

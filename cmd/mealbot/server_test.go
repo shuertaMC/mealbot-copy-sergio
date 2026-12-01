@@ -118,3 +118,36 @@ func TestServeGracefulShutdown(t *testing.T) {
 	_, err = http.Get("http://" + ln.Addr().String() + "/health")
 	assert.Error(t, err)
 }
+
+// TestServeMuxWithRealMiddleware : the production middleware chain in front of the real mux. None of these
+// requests reaches a handler that needs the database.
+func TestServeMuxWithRealMiddleware(t *testing.T) {
+	mw := Middleware{
+		MiddlewareHandlers: [](func(http.Handler) http.Handler){GetAuthHandler, GetCorsHandler},
+	}
+	mux := newServeMux(mw, t.TempDir())
+
+	t.Run("health needs no token", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/health", nil))
+		assert.Equal(t, http.StatusOK, rec.Code)
+		assert.JSONEq(t, `{"status":"ok"}`, rec.Body.String())
+	})
+
+	t.Run("API route without token never reaches the handler", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/members?org=ysc", nil))
+		// auth rejects silently: no handler output (a handler would answer 200 with JSON or an error body)
+		assert.Empty(t, rec.Body.String())
+	})
+
+	t.Run("preflight passes auth and gets CORS headers", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodOptions, "/members", nil)
+		req.Header.Set("Origin", "http://localhost:3000")
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		assert.Equal(t, http.StatusOK, rec.Code)
+		assert.Equal(t, "http://localhost:3000", rec.Header().Get("Access-Control-Allow-Origin"))
+		assert.Empty(t, rec.Body.String())
+	})
+}
