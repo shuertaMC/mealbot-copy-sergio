@@ -56,12 +56,12 @@ func (mw *CustomJWTMiddleware) CheckJWT(
 
 	authHeader := r.Header.Get("Authorization")
 	if authHeader == "" {
-		return errors.New("No authorization header")
+		return errors.New("no authorization header")
 	}
 
 	authStr := strings.Split(authHeader, " ")
 	if len(authStr) != 2 || strings.ToLower(authStr[0]) != "bearer" {
-		return errors.New("Authorization header format must be Bearer {token}")
+		return errors.New("authorization header format must be Bearer {token}")
 	}
 
 	parsedToken, err := mw.Parser.Parse(authStr[1], mw.Keyfunc)
@@ -70,7 +70,7 @@ func (mw *CustomJWTMiddleware) CheckJWT(
 	}
 
 	if !parsedToken.Valid {
-		return errors.New("Token is invalid")
+		return errors.New("token is invalid")
 	}
 
 	return nil
@@ -124,12 +124,12 @@ func newKeyfunc(jwksURL string) jwt.Keyfunc {
 	return func(token *jwt.Token) (interface{}, error) {
 		cert, err := getPEMCertificate(token, jwksURL)
 		if err != nil {
-			return nil, errors.New("PEM Certificate failed")
+			return nil, errors.New("PEM certificate failed")
 		}
 
 		result, err := jwt.ParseRSAPublicKeyFromPEM([]byte(cert))
 		if err != nil {
-			return nil, errors.New("Failed to parse RSA public key from PEM certificate")
+			return nil, errors.New("failed to parse RSA public key from PEM certificate")
 		}
 
 		return result, nil
@@ -161,7 +161,7 @@ func getPEMCertificate(token *jwt.Token, jwksURL string) (string, error) {
 	}
 
 	if cert == "" {
-		err := errors.New("Unable to find appropriate key")
+		err := errors.New("unable to find appropriate key")
 		return cert, err
 	}
 

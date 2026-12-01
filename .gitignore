@@ -1,0 +1,16 @@
+# Python tooling
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.pyo
+
+# Built binary
+/mealbot
+
+# Local environment (use .env.example as a template)
+.env
+
+# OS files
+.DS_Store
