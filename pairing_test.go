@@ -92,7 +92,7 @@ func TestRoundAddPair(t *testing.T) {
 	}
 }
 
-func TestRunPairingAlgorithmPairsEveryone(t *testing.T) {
+func TestRunPairingAlgorithmPairsAllButOddOne(t *testing.T) {
 	tests := []struct {
 		name       string
 		numMembers int
@@ -113,10 +113,15 @@ func TestRunPairingAlgorithmPairsEveryone(t *testing.T) {
 
 			_, round := runPairingAlgorithm(members, 0, func(n int) int { return 0 })
 
+			// with an odd count exactly one member is held out of the round
+			unpaired := 0
 			for id := range members {
 				if !round.IsPaired(id) {
-					t.Errorf("member %s was not paired", id)
+					unpaired++
 				}
+			}
+			if unpaired != tt.numMembers%2 {
+				t.Errorf("%d members unpaired, want %d", unpaired, tt.numMembers%2)
 			}
 			for pair := range round.Pairs {
 				if pair.ID1 == pair.ID2 {
