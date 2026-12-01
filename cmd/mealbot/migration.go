@@ -5,12 +5,11 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/johnamadeo/mealbot/internal/dbconn"
 	"github.com/johnamadeo/mealbot/internal/jsonb"
 )
 
 func migrateToLastRoundWithForPairing() error {
-	db, err := dbconn.Open(DBConnection())
+	db, err := openDB()
 	if err != nil {
 		return err
 	}

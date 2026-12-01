@@ -6,8 +6,6 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
-
-	"github.com/johnamadeo/mealbot/internal/dbconn"
 )
 
 // GetPairsResponsePair : Data structure for a pairing
@@ -60,7 +58,7 @@ func GetPairsHandler(w http.ResponseWriter, r *http.Request) {
 func getPairsFromDB(ctx context.Context, orgname string) ([][]GetPairsResponsePair, error) {
 	roundPairs := [][]GetPairsResponsePair{}
 
-	db, err := dbconn.Open(DBConnection())
+	db, err := openDB()
 	if err != nil {
 		return roundPairs, err
 	}

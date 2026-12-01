@@ -9,7 +9,6 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/johnamadeo/mealbot/internal/dbconn"
 	"github.com/johnamadeo/mealbot/internal/httpx"
 )
 
@@ -143,7 +142,7 @@ func CrossMatchTraitHandler(w http.ResponseWriter, r *http.Request) {
 
 // GetOrganizations :
 func getOrganizations(ctx context.Context, admin string) ([]string, error) {
-	db, err := dbconn.Open(DBConnection())
+	db, err := openDB()
 	if err != nil {
 		return []string{}, err
 	}
@@ -181,7 +180,7 @@ func createOrganization(ctx context.Context, name string, admin string) error {
 		return errors.New("Organization name cannot be an empty string")
 	}
 
-	db, err := dbconn.Open(DBConnection())
+	db, err := openDB()
 	if err != nil {
 		return err
 	}
@@ -202,7 +201,7 @@ func createOrganization(ctx context.Context, name string, admin string) error {
 
 // GetCrossMatchTrait : Placeholder
 func GetCrossMatchTrait(ctx context.Context, orgname string) (string, error) {
-	db, err := dbconn.Open(DBConnection())
+	db, err := openDB()
 	if err != nil {
 		return "", err
 	}
@@ -235,7 +234,7 @@ func GetCrossMatchTrait(ctx context.Context, orgname string) (string, error) {
 }
 
 func setCrossMatchTrait(ctx context.Context, orgname string, crossMatchTrait string) error {
-	db, err := dbconn.Open(DBConnection())
+	db, err := openDB()
 	if err != nil {
 		return err
 	}

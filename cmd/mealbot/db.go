@@ -1,6 +1,8 @@
 package main
 
 import (
+	"database/sql"
+
 	"github.com/johnamadeo/mealbot/internal/config"
 	"github.com/johnamadeo/mealbot/internal/dbconn"
 )
@@ -16,4 +18,9 @@ func DBConnection() dbconn.LocalConfig {
 		DBName: db.Name,
 		URL:    db.URL,
 	}
+}
+
+// openDB : Open a database handle using the environment-configured connection settings
+func openDB() (*sql.DB, error) {
+	return dbconn.Open(DBConnection())
 }

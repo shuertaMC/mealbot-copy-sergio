@@ -8,7 +8,6 @@ import (
 	"math/rand"
 	"strings"
 
-	"github.com/johnamadeo/mealbot/internal/dbconn"
 	"github.com/johnamadeo/mealbot/internal/jsonb"
 )
 
@@ -260,7 +259,7 @@ func getMinimalMembersFromDB(ctx context.Context, orgname string) (MembersMap, e
 		return MembersMap{}, err
 	}
 
-	db, err := dbconn.Open(DBConnection())
+	db, err := openDB()
 	if err != nil {
 		return MembersMap{}, err
 	}
@@ -285,7 +284,7 @@ func getMinimalMembersFromDB(ctx context.Context, orgname string) (MembersMap, e
 }
 
 func saveRoundInDB(ctx context.Context, round Round, members MembersMap, orgname string) error {
-	db, err := dbconn.Open(DBConnection())
+	db, err := openDB()
 	if err != nil {
 		return err
 	}
@@ -367,7 +366,7 @@ func sendEmail(ctx context.Context, mailer Mailer, orgname string, toEmails []st
 func runPairingScheduler(testMode bool) error {
 	ctx := context.Background()
 
-	db, err := dbconn.Open(DBConnection())
+	db, err := openDB()
 	if err != nil {
 		return err
 	}

@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/johnamadeo/mealbot/internal/dbconn"
 	"github.com/johnamadeo/mealbot/internal/httpx"
 )
 
@@ -101,7 +100,7 @@ func RoundHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func getRoundsFromDB(ctx context.Context, orgname string) ([]string, error) {
-	db, err := dbconn.Open(DBConnection())
+	db, err := openDB()
 	if err != nil {
 		return []string{}, err
 	}
@@ -207,7 +206,7 @@ func RescheduleRoundHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func addRound(ctx context.Context, orgname string, roundDate string) error {
-	db, err := dbconn.Open(DBConnection())
+	db, err := openDB()
 	if err != nil {
 		return err
 	}
@@ -256,7 +255,7 @@ func addRound(ctx context.Context, orgname string, roundDate string) error {
 }
 
 func removeRound(ctx context.Context, orgname string, roundID int) error {
-	db, err := dbconn.Open(DBConnection())
+	db, err := openDB()
 	if err != nil {
 		return err
 	}
@@ -294,7 +293,7 @@ func removeRound(ctx context.Context, orgname string, roundID int) error {
 }
 
 func rescheduleRound(ctx context.Context, orgname string, roundDate string, roundID int) error {
-	db, err := dbconn.Open(DBConnection())
+	db, err := openDB()
 	if err != nil {
 		return err
 	}
