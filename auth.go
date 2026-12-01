@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/dgrijalva/jwt-go"
+	"github.com/golang-jwt/jwt/v5"
 )
 
 const (
@@ -19,12 +19,16 @@ const (
 	Audience = "https://mealbot-2.herokuapp.com/"
 	// JSONWebKeySet : Location of keys containing public keys used for verifying any JSON Web Token issued by the authorization server https://auth0.com/docs/jwks
 	JSONWebKeySet = "https://mealbot.auth0.com/.well-known/jwks.json"
+	// SigningAlgorithm : The only JWT signing algorithm accepted
+	SigningAlgorithm = "RS256"
 )
 
 // CustomJWTMiddleware : HTTP Handler w/ authentication capabilities
 type CustomJWTMiddleware struct {
-	ValidationKeyGetter jwt.Keyfunc
-	SigningMethod       jwt.SigningMethod
+	// Keyfunc : Retrieves the public key used to verify the token's signature
+	Keyfunc jwt.Keyfunc
+	// Parser : Enforces the allowed signing methods and the issuer/audience claims
+	Parser *jwt.Parser
 }
 
 // Handler : Start HTTP server if JWT is valid; else return
@@ -59,18 +63,13 @@ func (mw *CustomJWTMiddleware) CheckJWT(
 		return errors.New("Authorization header format must be Bearer {token}")
 	}
 
-	token := authStr[1]
-	parsedToken, err := jwt.Parse(token, mw.ValidationKeyGetter)
+	parsedToken, err := mw.Parser.Parse(authStr[1], mw.Keyfunc)
 	if err != nil {
 		return err
 	}
 
 	if !parsedToken.Valid {
 		return errors.New("Token is invalid")
-	}
-
-	if mw.SigningMethod.Alg() != parsedToken.Header["alg"] {
-		return errors.New("Token must use 'alg' signing method")
 	}
 
 	return nil
@@ -98,46 +97,48 @@ func GetFakeAuthHandler(handler http.Handler) http.Handler {
 
 // GetAuthHandler : Create handler w/ authentication logic for validating JWT sent to server
 func GetAuthHandler(handler http.Handler) http.Handler {
+	return NewAuthHandler(handler, JSONWebKeySet)
+}
+
+// NewAuthHandler : Like GetAuthHandler, but fetches the signing keys from the given JWKS URL
+func NewAuthHandler(handler http.Handler, jwksURL string) http.Handler {
 	mw := &CustomJWTMiddleware{
-		ValidationKeyGetter: func(token *jwt.Token) (interface{}, error) {
-			checkAud := verifyAudience(token.Claims, Audience)
-
-			if checkAud != nil {
-				return token, errors.New("Invalid audience")
-			}
-
-			checkIss := token.Claims.(jwt.MapClaims).VerifyIssuer(Issuer, true)
-			if !checkIss {
-				return token, errors.New("Invalid issuer")
-			}
-
-			cert, err := getPEMCertificate(token)
-			if err != nil {
-				return token, errors.New("PEM Certificate failed")
-			}
-
-			result, err := jwt.ParseRSAPublicKeyFromPEM([]byte(cert))
-			if err != nil {
-				return token, errors.New("Failed to parse RSA public key from PEM certificate")
-			}
-
-			return result, nil
-		},
-
-		// When set, the middleware verifies that tokens are signed with the specific signing algorithm
-		// If the signing method is not constant the ValidationKeyGetter callback can be used to implement additional checks
-		// Important to avoid security issues described here: https://auth0.com/blog/2015/03/31/critical-vulnerabilities-in-json-web-token-libraries/
-		SigningMethod: jwt.SigningMethodRS256,
+		Keyfunc: newKeyfunc(jwksURL),
+		// Only RS256 is accepted (guards against the 'none' and HMAC key confusion attacks described in
+		// https://auth0.com/blog/2015/03/31/critical-vulnerabilities-in-json-web-token-libraries/),
+		// and the issuer and audience claims must match.
+		Parser: jwt.NewParser(
+			jwt.WithValidMethods([]string{SigningAlgorithm}),
+			jwt.WithIssuer(Issuer),
+			jwt.WithAudience(Audience),
+		),
 	}
 
 	return mw.Handler(handler)
 }
 
+// newKeyfunc : Create a key retrieval function that looks up the token's public key in the JWKS at jwksURL
+func newKeyfunc(jwksURL string) jwt.Keyfunc {
+	return func(token *jwt.Token) (interface{}, error) {
+		cert, err := getPEMCertificate(token, jwksURL)
+		if err != nil {
+			return nil, errors.New("PEM Certificate failed")
+		}
+
+		result, err := jwt.ParseRSAPublicKeyFromPEM([]byte(cert))
+		if err != nil {
+			return nil, errors.New("Failed to parse RSA public key from PEM certificate")
+		}
+
+		return result, nil
+	}
+}
+
 // https://support.quovadisglobal.com/kb/a37/what-is-pem-format.aspx
-func getPEMCertificate(token *jwt.Token) (string, error) {
+func getPEMCertificate(token *jwt.Token, jwksURL string) (string, error) {
 	cert := ""
 
-	resp, err := http.Get(JSONWebKeySet)
+	resp, err := http.Get(jwksURL)
 	if err != nil {
 		return cert, err
 	}
@@ -150,7 +151,7 @@ func getPEMCertificate(token *jwt.Token) (string, error) {
 	}
 
 	for k := range jwks.Keys {
-		if token.Header["kid"] == jwks.Keys[k].Kid {
+		if token.Header["kid"] == jwks.Keys[k].Kid && len(jwks.Keys[k].X5c) > 0 {
 			cert = "-----BEGIN CERTIFICATE-----\n" +
 				jwks.Keys[k].X5c[0] +
 				"\n-----END CERTIFICATE-----"
@@ -163,23 +164,4 @@ func getPEMCertificate(token *jwt.Token) (string, error) {
 	}
 
 	return cert, nil
-}
-
-// https://github.com/dgrijalva/jwt-go/issues/290
-func verifyAudience(tokenClaims jwt.Claims, audience string) error {
-	var claims map[string]interface{}
-	claims, _ = tokenClaims.(jwt.MapClaims)
-
-	if _, ok := claims["aud"]; !ok {
-		return errors.New("No audience claim")
-	}
-
-	claimsMap, _ := claims["aud"].([]interface{})
-	for _, item := range claimsMap {
-		if item == audience {
-			return nil
-		}
-	}
-
-	return errors.New("Invalid audience")
 }
