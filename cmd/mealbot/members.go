@@ -88,13 +88,9 @@ func GetMembersHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	traits := []string{}
-	if len(members) > 0 {
-		for trait := range members[0] {
-			if trait != "name" && trait != "email" {
-				traits = append(traits, trait)
-			}
-		}
+	traits := extractTraits(members)
+	if traits == nil {
+		traits = []string{}
 	}
 
 	crossMatchTrait, err := GetCrossMatchTrait(r.Context(), orgname)
@@ -175,12 +171,7 @@ func CreateMembersHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var traits []string
-	for trait := range members[0] {
-		if trait != "name" && trait != "email" {
-			traits = append(traits, trait)
-		}
-	}
+	traits := extractTraits(members)
 
 	resp := CreateMembersResponse{
 		Members: members,
@@ -194,6 +185,28 @@ func CreateMembersHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	LogAndWrite(w, bytes, http.StatusCreated, function)
+}
+
+// extractTraits : Names of every column in the first member other than name and email (nil if none)
+func extractTraits(members []MemberResponse) []string {
+	var traits []string
+	if len(members) == 0 {
+		return traits
+	}
+	for trait := range members[0] {
+		if trait != "name" && trait != "email" {
+			traits = append(traits, trait)
+		}
+	}
+	return traits
+}
+
+// memberToResponse : Flatten a member's metadata, name and email into one map (mutates member.Metadata)
+func memberToResponse(member Member) MemberResponse {
+	response := member.Metadata
+	response["name"] = member.Name
+	response["email"] = member.Email
+	return response
 }
 
 // isValidFormatCSV :
@@ -276,10 +289,7 @@ func createMembersFromCSV(ctx context.Context, orgname string, filename string) 
 
 	var membersJSON []MemberResponse
 	for _, member := range members {
-		memberJSON := member.Metadata
-		memberJSON["name"] = member.Name
-		memberJSON["email"] = member.Email
-		membersJSON = append(membersJSON, memberJSON)
+		membersJSON = append(membersJSON, memberToResponse(member))
 	}
 
 	return membersJSON, nil
@@ -448,10 +458,7 @@ func getActiveMembersFromDBAsMap(ctx context.Context, orgname string) ([]MemberR
 
 	mapMembers := []MemberResponse{}
 	for _, member := range members {
-		mapMember := member.Metadata
-		mapMember["name"] = member.Name
-		mapMember["email"] = member.Email
-		mapMembers = append(mapMembers, mapMember)
+		mapMembers = append(mapMembers, memberToResponse(member))
 	}
 
 	return mapMembers, nil
