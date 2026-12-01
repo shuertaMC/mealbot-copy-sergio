@@ -18,6 +18,7 @@
 - The server shuts down gracefully on SIGINT/SIGTERM
 - Run the tests with `go test ./...`
 - Postgres integration tests (testcontainers-go, need Docker; they skip when Docker is unavailable or with `-short`): `go test -tags integration ./cmd/mealbot/`
+- Provenance: `internal/dbconn`, `internal/jsonb` and `internal/httpx` replace the former `github.com/johnamadeo/server` dependency. They were reimplemented rather than copied from that module; its vendored copy shipped no LICENSE file, so its license is unverified. The JSONB type follows the pattern from a public gorm issue comment that the original module also credited.
 - Container image: `docker build -t mealbot .` then `docker run -p 8080:8080 -e DATABASE_URL=... mealbot`
 
 ## Configuration

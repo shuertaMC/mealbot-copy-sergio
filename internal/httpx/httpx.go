@@ -1,4 +1,5 @@
 // Package httpx provides helpers for writing JSON response bodies.
+// Reimplemented to replace the former github.com/johnamadeo/server helpers (its license was not verified, so no code was copied from it).
 package httpx
 
 import "encoding/json"

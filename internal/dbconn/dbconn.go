@@ -1,4 +1,5 @@
 // Package dbconn opens connections to the Mealbot Postgres database.
+// Reimplemented to replace the former github.com/johnamadeo/server helpers (its license was not verified, so no code was copied from it).
 package dbconn
 
 import (

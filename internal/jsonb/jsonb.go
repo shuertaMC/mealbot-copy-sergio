@@ -1,4 +1,5 @@
 // Package jsonb provides a type for reading and writing Postgres JSONB columns through database/sql.
+// Reimplemented to replace the former github.com/johnamadeo/server helpers (its license was not verified, so no code was copied from it).
 package jsonb
 
 import (
