@@ -1,6 +1,7 @@
 package rounds
 
 import (
+	"database/sql"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -13,11 +14,17 @@ import (
 	"github.com/johnamadeo/mealbot/internal/db"
 )
 
-func newTestHandler(t *testing.T) (*Handler, sqlmock.Sqlmock) {
+func newTestDB(t *testing.T) (*sql.DB, sqlmock.Sqlmock) {
 	t.Helper()
 	conn, mock, err := sqlmock.New()
 	require.NoError(t, err)
 	t.Cleanup(func() { conn.Close() })
+	return conn, mock
+}
+
+func newTestHandler(t *testing.T) (*Handler, sqlmock.Sqlmock) {
+	t.Helper()
+	conn, mock := newTestDB(t)
 	return NewHandler(conn), mock
 }
 
@@ -123,14 +130,12 @@ func TestAddRoundHandler(t *testing.T) {
 }
 
 func TestAddRoundDuplicateKeyErrReturned(t *testing.T) {
-	conn, mock, err := sqlmock.New()
-	require.NoError(t, err)
-	defer conn.Close()
+	conn, mock := newTestDB(t)
 
 	mock.ExpectQuery(`SELECT MAX\(id\)`).WillReturnRows(sqlmock.NewRows([]string{"max"}).AddRow(nil))
 	mock.ExpectExec(`INSERT INTO rounds`).WillReturnError(errors.New(db.DuplicateKeyErr))
 
-	err = AddRound(conn, "org", "2024-01-01")
+	err := AddRound(conn, "org", "2024-01-01")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), db.DuplicateKeyErr)
 	assert.NoError(t, mock.ExpectationsWereMet())
@@ -222,12 +227,10 @@ func TestRemoveRound(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			conn, mock, err := sqlmock.New()
-			require.NoError(t, err)
-			defer conn.Close()
+			conn, mock := newTestDB(t)
 			tt.setup(mock)
 
-			err = RemoveRound(conn, "org", tt.roundID)
+			err := RemoveRound(conn, "org", tt.roundID)
 			if tt.wantErr != "" {
 				require.Error(t, err)
 				assert.Contains(t, err.Error(), tt.wantErr)
@@ -262,9 +265,7 @@ func TestRescheduleRound(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			conn, mock, err := sqlmock.New()
-			require.NoError(t, err)
-			defer conn.Close()
+			conn, mock := newTestDB(t)
 
 			exp := mock.ExpectExec(`UPDATE rounds SET scheduled_date = \$1 WHERE organization = \$2 AND id = \$3`).
 				WithArgs("2024-03-01", "org", 4)
@@ -274,7 +275,7 @@ func TestRescheduleRound(t *testing.T) {
 				exp.WillReturnResult(sqlmock.NewResult(0, 1))
 			}
 
-			err = RescheduleRound(conn, "org", "2024-03-01", 4)
+			err := RescheduleRound(conn, "org", "2024-03-01", 4)
 			if tt.execErr != nil {
 				assert.EqualError(t, err, tt.execErr.Error())
 			} else {
