@@ -10,6 +10,14 @@ def listing(app, auth, org):
     return requests.get(app + "/rounds", params={"org": org}, headers=auth, timeout=T)
 
 
+def remove(app, auth, params):
+    return requests.delete(app + "/round", params=params, headers=auth, timeout=T)
+
+
+def reschedule(app, auth, org, date, round_id):
+    return requests.post(app + "/round", params={"org": org, "round": date, "roundId": round_id}, headers=auth, timeout=T)
+
+
 class TestRoundsM2:
     def test_add_and_list_ordered(self, app, auth, org):
         n = org[0]
@@ -27,23 +35,23 @@ class TestRoundsM2:
         n = org[0]
         add(app, auth, n, "2030-03-01T10:00:00Z")
         add(app, auth, n, "2030-04-01T10:00:00Z")
-        r = requests.delete(app + "/round", params={"org": n, "roundId": "1"}, headers=auth, timeout=T)
+        r = remove(app, auth, {"org": n, "roundId": "1"})
         assert r.status_code == 200
         assert listing(app, auth, n).json()["rounds"] == ["2030-03-01 10:00:00Z"]
 
     def test_reschedule_round(self, app, auth, org):
         n = org[0]
         add(app, auth, n, "2030-03-01T10:00:00Z")
-        r = requests.post(app + "/round", params={"org": n, "round": "2031-05-05T09:00:00Z", "roundId": "0"}, headers=auth, timeout=T)
+        r = reschedule(app, auth, n, "2031-05-05T09:00:00Z", "0")
         assert r.status_code == 200
         assert listing(app, auth, n).json()["rounds"] == ["2031-05-05 09:00:00Z"]
 
     def test_delete_missing_round_id(self, app, auth, org):
-        r = requests.delete(app + "/round", params={"org": org[0]}, headers=auth, timeout=T)
+        r = remove(app, auth, {"org": org[0]})
         assert r.status_code == 400
 
     def test_delete_non_numeric_round_id(self, app, auth, org):
-        r = requests.delete(app + "/round", params={"org": org[0], "roundId": "abc"}, headers=auth, timeout=T)
+        r = remove(app, auth, {"org": org[0], "roundId": "abc"})
         assert r.status_code == 500
 
     def test_add_missing_org(self, app, auth):
