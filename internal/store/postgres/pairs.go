@@ -192,7 +192,7 @@ func (r *Repository) PersistPairings(ctx context.Context, organization string, r
 		if _, changed := seenMembers[email]; !changed {
 			continue
 		}
-		history, err := encodeHistory(members[email].LastRoundWith)
+		history, err := encodeJSONMap(members[email].LastRoundWith)
 		if err != nil {
 			return rollback(tx, domain.NewIntegrityError("encode member history", "invalid history", err))
 		}
@@ -316,7 +316,7 @@ func reconstructOrganizationHistoryTx(ctx context.Context, tx *sql.Tx, organizat
 		updatePairHistory(members, item.pair, item.round)
 	}
 	for _, email := range sortedMemberKeys(members) {
-		history, err := encodeHistory(members[email].LastRoundWith)
+		history, err := encodeJSONMap(members[email].LastRoundWith)
 		if err != nil {
 			return domain.NewIntegrityError("encode reconstructed history", "invalid history", err)
 		}

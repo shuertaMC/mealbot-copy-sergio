@@ -106,11 +106,11 @@ func (r *Repository) ReconcileMembers(ctx context.Context, organization string, 
 
 	for _, email := range sortedMemberKeys(all) {
 		member := all[email]
-		metadata, err := encodeStringMap(member.Metadata)
+		metadata, err := encodeJSONMap(member.Metadata)
 		if err != nil {
 			return nil, rollback(tx, domain.NewIntegrityError("encode member metadata", "invalid metadata", err))
 		}
-		history, err := encodeHistory(member.LastRoundWith)
+		history, err := encodeJSONMap(member.LastRoundWith)
 		if err != nil {
 			return nil, rollback(tx, domain.NewIntegrityError("encode member history", "invalid history", err))
 		}
@@ -137,12 +137,7 @@ func (r *Repository) ReconcileMembers(ctx context.Context, organization string, 
 			active = append(active, member.Clone())
 		}
 	}
-	sort.Slice(active, func(i, j int) bool {
-		if active[i].Name == active[j].Name {
-			return active[i].Email < active[j].Email
-		}
-		return active[i].Name < active[j].Name
-	})
+	domain.SortMembersByNameEmail(active)
 	return active, nil
 }
 
@@ -157,11 +152,11 @@ func scanMembers(rows *sql.Rows, operation string) ([]domain.Member, error) {
 		); err != nil {
 			return nil, mapDatabaseError(operation, err)
 		}
-		metadata, err := decodeStringMap(metadataJSON)
+		metadata, err := decodeJSONMap[string](metadataJSON)
 		if err != nil {
 			return nil, domain.NewIntegrityError(operation, "member metadata is not a string object", err)
 		}
-		history, err := decodeHistory(historyJSON)
+		history, err := decodeJSONMap[int](historyJSON)
 		if err != nil {
 			return nil, domain.NewIntegrityError(operation, "member history is not an integer object", err)
 		}
@@ -175,8 +170,8 @@ func scanMembers(rows *sql.Rows, operation string) ([]domain.Member, error) {
 	return members, nil
 }
 
-func decodeStringMap(value []byte) (map[string]string, error) {
-	result := make(map[string]string)
+func decodeJSONMap[T any](value []byte) (map[string]T, error) {
+	result := make(map[string]T)
 	if len(value) == 0 || string(value) == "null" {
 		return result, nil
 	}
@@ -184,35 +179,14 @@ func decodeStringMap(value []byte) (map[string]string, error) {
 		return nil, err
 	}
 	if result == nil {
-		result = make(map[string]string)
+		result = make(map[string]T)
 	}
 	return result, nil
 }
 
-func decodeHistory(value []byte) (map[string]int, error) {
-	result := make(map[string]int)
-	if len(value) == 0 || string(value) == "null" {
-		return result, nil
-	}
-	if err := json.Unmarshal(value, &result); err != nil {
-		return nil, err
-	}
-	if result == nil {
-		result = make(map[string]int)
-	}
-	return result, nil
-}
-
-func encodeStringMap(value map[string]string) ([]byte, error) {
+func encodeJSONMap[T any](value map[string]T) ([]byte, error) {
 	if value == nil {
-		value = map[string]string{}
-	}
-	return json.Marshal(value)
-}
-
-func encodeHistory(value map[string]int) ([]byte, error) {
-	if value == nil {
-		value = map[string]int{}
+		value = map[string]T{}
 	}
 	return json.Marshal(value)
 }

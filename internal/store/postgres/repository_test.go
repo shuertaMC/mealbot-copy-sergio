@@ -81,30 +81,30 @@ func TestMapDatabaseError(t *testing.T) {
 
 func TestJSONAndHistoryHelpers(t *testing.T) {
 	t.Parallel()
-	metadata, err := decodeStringMap([]byte(`{"team":"blue"}`))
+	metadata, err := decodeJSONMap[string]([]byte(`{"team":"blue"}`))
 	if err != nil || !reflect.DeepEqual(metadata, map[string]string{"team": "blue"}) {
 		t.Fatalf("decodeStringMap = %#v, %v", metadata, err)
 	}
-	if _, err := decodeStringMap([]byte(`{"team":3}`)); err == nil {
+	if _, err := decodeJSONMap[string]([]byte(`{"team":3}`)); err == nil {
 		t.Fatal("decodeStringMap accepted a non-string value")
 	}
-	history, err := decodeHistory([]byte(`{"b@example.test":4}`))
+	history, err := decodeJSONMap[int]([]byte(`{"b@example.test":4}`))
 	if err != nil || history["b@example.test"] != 4 {
 		t.Fatalf("decodeHistory = %#v, %v", history, err)
 	}
-	if empty, err := decodeStringMap(nil); err != nil || len(empty) != 0 {
-		t.Fatalf("decodeStringMap(nil) = %#v, %v", empty, err)
+	if empty, err := decodeJSONMap[string](nil); err != nil || len(empty) != 0 {
+		t.Fatalf("decodeJSONMap[string](nil) = %#v, %v", empty, err)
 	}
-	if empty, err := decodeHistory([]byte("null")); err != nil || len(empty) != 0 {
-		t.Fatalf("decodeHistory(null) = %#v, %v", empty, err)
+	if empty, err := decodeJSONMap[int]([]byte("null")); err != nil || len(empty) != 0 {
+		t.Fatalf("decodeJSONMap[int](null) = %#v, %v", empty, err)
 	}
-	if encoded, err := encodeStringMap(nil); err != nil || string(encoded) != "{}" {
-		t.Fatalf("encodeStringMap(nil) = %s, %v", encoded, err)
+	if encoded, err := encodeJSONMap[string](nil); err != nil || string(encoded) != "{}" {
+		t.Fatalf("encodeJSONMap[string](nil) = %s, %v", encoded, err)
 	}
-	if encoded, err := encodeHistory(nil); err != nil || string(encoded) != "{}" {
-		t.Fatalf("encodeHistory(nil) = %s, %v", encoded, err)
+	if encoded, err := encodeJSONMap[int](nil); err != nil || string(encoded) != "{}" {
+		t.Fatalf("encodeJSONMap[int](nil) = %s, %v", encoded, err)
 	}
-	if _, err := decodeHistory([]byte(`{"b@example.test":"four"}`)); err == nil {
+	if _, err := decodeJSONMap[int]([]byte(`{"b@example.test":"four"}`)); err == nil {
 		t.Fatal("decodeHistory accepted a non-integer value")
 	}
 	merged := mergeHistory(map[string]int{"a": 2, "b": 5}, map[string]int{"a": 4, "b": 3, "c": -1})
