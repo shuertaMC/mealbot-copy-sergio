@@ -75,19 +75,9 @@ func (r *Repository) ReconcileMembers(ctx context.Context, organization string, 
 	if err := lockOrganization(ctx, tx, organization); err != nil {
 		return nil, rollback(tx, err)
 	}
-	rows, err := tx.QueryContext(ctx, `
-		SELECT organization, email, name, metadata, active, last_round_with
-		FROM members WHERE organization = $1 FOR UPDATE`, organization)
+	existingMembers, err := lockMembers(ctx, tx, organization, "lock members")
 	if err != nil {
-		return nil, rollback(tx, mapDatabaseError("lock members", err))
-	}
-	existingMembers, scanErr := scanMembers(rows, "lock members")
-	closeErr := rows.Close()
-	if scanErr != nil {
-		return nil, rollback(tx, scanErr)
-	}
-	if closeErr != nil {
-		return nil, rollback(tx, fmt.Errorf("postgres close member rows: %w", closeErr))
+		return nil, rollback(tx, err)
 	}
 
 	all := make(map[string]domain.Member, len(existingMembers)+len(incoming))
@@ -139,6 +129,25 @@ func (r *Repository) ReconcileMembers(ctx context.Context, organization string, 
 	}
 	domain.SortMembersByNameEmail(active)
 	return active, nil
+}
+
+// lockMembers selects every member of organization FOR UPDATE inside tx.
+func lockMembers(ctx context.Context, tx *sql.Tx, organization, operation string) ([]domain.Member, error) {
+	rows, err := tx.QueryContext(ctx, `
+		SELECT organization, email, name, metadata, active, last_round_with
+		FROM members WHERE organization = $1 FOR UPDATE`, organization)
+	if err != nil {
+		return nil, mapDatabaseError(operation, err)
+	}
+	members, scanErr := scanMembers(rows, operation)
+	closeErr := rows.Close()
+	if scanErr != nil {
+		return nil, scanErr
+	}
+	if closeErr != nil {
+		return nil, fmt.Errorf("postgres close %s rows: %w", operation, closeErr)
+	}
+	return members, nil
 }
 
 func scanMembers(rows *sql.Rows, operation string) ([]domain.Member, error) {

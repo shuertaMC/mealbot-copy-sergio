@@ -340,19 +340,9 @@ func updatePairHistory(members map[string]domain.Member, pair domain.Pair, round
 }
 
 func loadMembersForUpdate(ctx context.Context, tx *sql.Tx, organization string) (map[string]domain.Member, error) {
-	rows, err := tx.QueryContext(ctx, `
-		SELECT organization, email, name, metadata, active, last_round_with
-		FROM members WHERE organization = $1 FOR UPDATE`, organization)
+	membersSlice, err := lockMembers(ctx, tx, organization, "lock history members")
 	if err != nil {
-		return nil, mapDatabaseError("lock history members", err)
-	}
-	membersSlice, scanErr := scanMembers(rows, "lock history members")
-	closeErr := rows.Close()
-	if scanErr != nil {
-		return nil, scanErr
-	}
-	if closeErr != nil {
-		return nil, fmt.Errorf("postgres close history members: %w", closeErr)
+		return nil, err
 	}
 	members := make(map[string]domain.Member, len(membersSlice))
 	for _, member := range membersSlice {
