@@ -1,0 +1,6 @@
+# Go build output
+/mealbot
+*.test
+*.out
+vendor/
+.env
