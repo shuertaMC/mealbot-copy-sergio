@@ -3,7 +3,6 @@ package main
 import (
 	"net/http"
 
-	"github.com/johnamadeo/server"
 	log "github.com/sirupsen/logrus"
 )
 
@@ -14,7 +13,7 @@ func LogAndWriteErr(w http.ResponseWriter, err error, status int, function strin
 		"function": function,
 	}).Error(err)
 	w.WriteHeader(status)
-	w.Write(server.ErrToBytes(err))
+	w.Write(ErrToBytes(err))
 }
 
 func LogAndWrite(w http.ResponseWriter, bytes []byte, status int, function string) {

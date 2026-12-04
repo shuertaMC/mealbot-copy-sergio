@@ -3,12 +3,10 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-
-	"github.com/johnamadeo/server"
 )
 
 func migrateToLastRoundWithForPairing() error {
-	db, err := server.CreateDBConnection(LocalDBConnection)
+	db, err := CreateDBConnection(LocalDBConnection)
 	defer db.Close()
 	if err != nil {
 		return err
@@ -77,7 +75,7 @@ func migrateToLastRoundWithForPairing() error {
 
 			_, err = db.Exec(
 				"UPDATE members SET last_round_with = $1 WHERE organization = $2 AND email = $3",
-				server.JSONB(bytes),
+				JSONB(bytes),
 				org,
 				member.Email,
 			)

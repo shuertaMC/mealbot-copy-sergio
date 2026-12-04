@@ -7,8 +7,6 @@ import (
 	"fmt"
 	"io/ioutil"
 	"net/http"
-
-	"github.com/johnamadeo/server"
 )
 
 // Organization :
@@ -117,7 +115,7 @@ func CreateOrganizationHandler(w http.ResponseWriter, r *http.Request) {
 
 	LogAndWrite(
 		w,
-		server.StrToBytes("Successfully created new organization"),
+		StrToBytes("Successfully created new organization"),
 		http.StatusCreated,
 		function,
 	)
@@ -154,16 +152,16 @@ func CrossMatchTraitHandler(w http.ResponseWriter, r *http.Request) {
 	err = setCrossMatchTrait(orgname, body.Trait)
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
-		w.Write(server.ErrToBytes(err))
+		w.Write(ErrToBytes(err))
 		return
 	}
 
-	LogAndWrite(w, server.StrToBytes("Successfully set the cross match trait"), http.StatusCreated, function)
+	LogAndWrite(w, StrToBytes("Successfully set the cross match trait"), http.StatusCreated, function)
 }
 
 // GetOrganizations :
 func getOrganizations(admin string) ([]string, error) {
-	db, err := server.CreateDBConnection(LocalDBConnection)
+	db, err := CreateDBConnection(LocalDBConnection)
 	defer db.Close()
 	if err != nil {
 		return []string{}, err
@@ -196,7 +194,7 @@ func createOrganization(name string, admin string) error {
 		return errors.New("Organization name cannot be an empty string")
 	}
 
-	db, err := server.CreateDBConnection(LocalDBConnection)
+	db, err := CreateDBConnection(LocalDBConnection)
 	defer db.Close()
 	if err != nil {
 		return err
@@ -216,7 +214,7 @@ func createOrganization(name string, admin string) error {
 
 // GetCrossMatchTrait : Placeholder
 func GetCrossMatchTrait(orgname string) (string, error) {
-	db, err := server.CreateDBConnection(LocalDBConnection)
+	db, err := CreateDBConnection(LocalDBConnection)
 	defer db.Close()
 	if err != nil {
 		return "", err
@@ -248,7 +246,7 @@ func GetCrossMatchTrait(orgname string) (string, error) {
 }
 
 func setCrossMatchTrait(orgname string, crossMatchTrait string) error {
-	db, err := server.CreateDBConnection(LocalDBConnection)
+	db, err := CreateDBConnection(LocalDBConnection)
 	defer db.Close()
 	if err != nil {
 		return err

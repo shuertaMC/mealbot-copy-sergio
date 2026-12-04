@@ -1,15 +1,16 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"math/rand"
 	"os"
 	"strings"
+	"time"
 
-	"github.com/johnamadeo/server"
-	mailgun "github.com/mailgun/mailgun-go"
+	"github.com/mailgun/mailgun-go/v4"
 )
 
 const (
@@ -23,6 +24,8 @@ const (
 	EmailFooter = "Feel free to reply all in this thread for scheduling. I'm a robot, so I can only read 1's and 0's.\n\n Sent by your friendly neighborhood Mealbot! Learn more about me at https://mealbot-web.herokuapp.com"
 	// EmailSubject : Subject of the email
 	EmailSubject = "Your new Mealbot group"
+	// EmailSendTimeout : Max. time to wait on Mailgun when sending an email
+	EmailSendTimeout = 30 * time.Second
 )
 
 // Pair :
@@ -255,7 +258,7 @@ func getMinimalMembersFromDB(orgname string) (MembersMap, error) {
 		return MembersMap{}, err
 	}
 
-	db, err := server.CreateDBConnection(LocalDBConnection)
+	db, err := CreateDBConnection(LocalDBConnection)
 	defer db.Close()
 	if err != nil {
 		return MembersMap{}, err
@@ -280,7 +283,7 @@ func getMinimalMembersFromDB(orgname string) (MembersMap, error) {
 }
 
 func saveRoundInDB(round Round, members MembersMap, orgname string) error {
-	db, err := server.CreateDBConnection(LocalDBConnection)
+	db, err := CreateDBConnection(LocalDBConnection)
 	defer db.Close()
 	if err != nil {
 		return err
@@ -312,7 +315,7 @@ func saveRoundInDB(round Round, members MembersMap, orgname string) error {
 
 		_, err = db.Exec(
 			"UPDATE members SET last_round_with = $1 WHERE organization = $2 AND email = $3",
-			server.JSONB(bytes),
+			JSONB(bytes),
 			orgname,
 			member.ID,
 		)
@@ -334,6 +337,18 @@ func saveRoundInDB(round Round, members MembersMap, orgname string) error {
 	return nil
 }
 
+// composeEmail : Build the From header and plain-text body for a pairing email
+func composeEmail(orgname string, smtpAddress string, toNames []string) (string, string) {
+	from := fmt.Sprintf("%s Mealbot <%s>", orgname, smtpAddress)
+	text := fmt.Sprintf(
+		"%s \n%s\n\n %s",
+		EmailIntro,
+		strings.Join(toNames, "\r\n"),
+		EmailFooter,
+	)
+	return from, text
+}
+
 func sendEmail(orgname string, toEmails []string, toNames []string) error {
 	smtpAddress, ok := os.LookupEnv("MAILGUN_SMTP_LOGIN")
 	if !ok {
@@ -348,13 +363,7 @@ func sendEmail(orgname string, toEmails []string, toNames []string) error {
 		return errors.New("environment variable MAILGUN_API_KEY not set")
 	}
 
-	from := fmt.Sprintf("%s Mealbot <%s>", orgname, smtpAddress)
-	text := fmt.Sprintf(
-		"%s \n%s\n\n %s",
-		EmailIntro,
-		strings.Join(toNames, "\r\n"),
-		EmailFooter,
-	)
+	from, text := composeEmail(orgname, smtpAddress, toNames)
 
 	mg := mailgun.NewMailgun(domain, apiKey)
 	message := mg.NewMessage(
@@ -364,7 +373,10 @@ func sendEmail(orgname string, toEmails []string, toNames []string) error {
 		toEmails...,
 	)
 
-	_, _, err := mg.Send(message)
+	ctx, cancel := context.WithTimeout(context.Background(), EmailSendTimeout)
+	defer cancel()
+
+	_, _, err := mg.Send(ctx, message)
 
 	if err != nil {
 		return err
@@ -375,7 +387,7 @@ func sendEmail(orgname string, toEmails []string, toNames []string) error {
 }
 
 func runPairingScheduler(testMode bool) error {
-	db, err := server.CreateDBConnection(LocalDBConnection)
+	db, err := CreateDBConnection(LocalDBConnection)
 	defer db.Close()
 	if err != nil {
 		return err
