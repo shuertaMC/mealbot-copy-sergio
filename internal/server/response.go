@@ -15,6 +15,5 @@ func StrToBytes(message string) []byte {
 
 // ErrToBytes encodes err as a JSON Message.
 func ErrToBytes(err error) []byte {
-	bytes, _ := json.Marshal(Message{err.Error()})
-	return bytes
+	return StrToBytes(err.Error())
 }

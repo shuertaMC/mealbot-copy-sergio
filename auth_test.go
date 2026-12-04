@@ -27,10 +27,7 @@ type authFixture struct {
 func newAuthFixture(t *testing.T) *authFixture {
 	t.Helper()
 
-	key, err := rsa.GenerateKey(rand.Reader, 2048)
-	if err != nil {
-		t.Fatal(err)
-	}
+	key := mustKey(t)
 
 	tmpl := &x509.Certificate{
 		SerialNumber: big.NewInt(1),
@@ -103,6 +100,10 @@ func TestAuthHandler(t *testing.T) {
 	badIss["iss"] = "https://evil.test/"
 	badAud := f.claims()
 	badAud["aud"] = []string{"https://other.test/"}
+	strAud := f.claims()
+	strAud["aud"] = f.cfg.Audience
+	noExp := f.claims()
+	delete(noExp, "exp")
 
 	cases := []struct {
 		name   string
@@ -113,6 +114,8 @@ func TestAuthHandler(t *testing.T) {
 		{"valid lowercase scheme", "bearer " + f.sign(t, jwt.SigningMethodRS256, f.claims(), f.key), http.StatusOK},
 		{"expired", "Bearer " + f.sign(t, jwt.SigningMethodRS256, expired, f.key), http.StatusUnauthorized},
 		{"bad issuer", "Bearer " + f.sign(t, jwt.SigningMethodRS256, badIss, f.key), http.StatusUnauthorized},
+		{"string audience", "Bearer " + f.sign(t, jwt.SigningMethodRS256, strAud, f.key), http.StatusOK},
+		{"missing exp", "Bearer " + f.sign(t, jwt.SigningMethodRS256, noExp, f.key), http.StatusUnauthorized},
 		{"bad audience", "Bearer " + f.sign(t, jwt.SigningMethodRS256, badAud, f.key), http.StatusUnauthorized},
 		{"wrong algorithm HS256", "Bearer " + f.sign(t, jwt.SigningMethodHS256, f.claims(), []byte("secret")), http.StatusUnauthorized},
 		{"wrong algorithm RS384", "Bearer " + f.sign(t, jwt.SigningMethodRS384, f.claims(), f.key), http.StatusUnauthorized},

@@ -33,3 +33,25 @@ func TestJSONBRoundTrip(t *testing.T) {
 		t.Error("Scan of non-bytes should fail")
 	}
 }
+
+func TestJSONBMarshalUnmarshal(t *testing.T) {
+	var nilJ JSONB
+	if b, err := nilJ.MarshalJSON(); err != nil || string(b) != "null" {
+		t.Errorf("nil MarshalJSON = %q, %v", b, err)
+	}
+
+	src := []byte(`{"a":1}`)
+	var j JSONB
+	if err := j.UnmarshalJSON(src); err != nil {
+		t.Fatal(err)
+	}
+	src[2] = 'x'
+	if string(j) != `{"a":1}` {
+		t.Errorf("UnmarshalJSON did not copy: %q", j)
+	}
+
+	var p *JSONB
+	if err := p.UnmarshalJSON(src); err == nil {
+		t.Error("expected error on nil pointer")
+	}
+}

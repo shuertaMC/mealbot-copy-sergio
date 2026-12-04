@@ -66,10 +66,12 @@ func NewAuthHandler(cfg AuthConfig, handler http.Handler) http.Handler {
 		Keyfunc: cfg.keyfunc,
 		ParserOptions: []jwt.ParserOption{
 			jwt.WithIssuer(cfg.Issuer),
+			// Accepts aud as either a string or an array (jwt v5 semantics)
 			jwt.WithAudience(cfg.Audience),
 			// Only RS256 is accepted; this rejects 'none' and HS256 tokens
 			// https://auth0.com/blog/2015/03/31/critical-vulnerabilities-in-json-web-token-libraries/
 			jwt.WithValidMethods([]string{jwt.SigningMethodRS256.Alg()}),
+			// Deliberately stricter than the old middleware: tokens without exp are rejected
 			jwt.WithExpirationRequired(),
 		},
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {

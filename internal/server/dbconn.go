@@ -23,11 +23,14 @@ const Driver = "postgres"
 // CreateDBConnection opens a Postgres connection. DATABASE_URL (set on Heroku)
 // takes precedence over the local connection settings.
 func CreateDBConnection(conn LocalDBConnection) (*sql.DB, error) {
-	dataSource := createLocalDBUrl(conn)
+	return sql.Open(Driver, dataSourceName(conn))
+}
+
+func dataSourceName(conn LocalDBConnection) string {
 	if dbURL, ok := os.LookupEnv("DATABASE_URL"); ok {
-		dataSource = dbURL
+		return dbURL
 	}
-	return sql.Open(Driver, dataSource)
+	return createLocalDBUrl(conn)
 }
 
 func createLocalDBUrl(conn LocalDBConnection) string {
