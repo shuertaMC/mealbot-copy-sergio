@@ -1,0 +1,12 @@
+Third-party and internalized code
+
+internal/jwtmiddleware
+  Derived from github.com/auth0/go-jwt-middleware (MIT License,
+  Copyright (c) 2015 Auth0, Inc.). The original license is kept in
+  internal/jwtmiddleware/LICENSE. Adapted to github.com/golang-jwt/jwt/v5.
+
+internal/server
+  Replaces the former dependency github.com/johnamadeo/server, a personal
+  repository without a clear license. The ~100 lines used by Mealbot (Postgres
+  connection helper, JSONB type, JSON message helpers) were rewritten cleanly
+  in this repository rather than copied.

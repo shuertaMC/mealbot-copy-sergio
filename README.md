@@ -15,5 +15,7 @@
 - Run the executable ('./mealbot' or './mealbot pair')
 
 # Miscellanea
-- Package management is handled w/ Go Modules (https://blog.golang.org/using-go-modules)
+- Requires Go 1.23+. Package management is handled w/ Go Modules; `vendor/` is not checked in
+- Run tests with `go test -race ./...`
+- Internalized helpers live in `internal/server` and `internal/jwtmiddleware` (see NOTICE)
 
