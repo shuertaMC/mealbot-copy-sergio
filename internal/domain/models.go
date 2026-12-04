@@ -287,3 +287,17 @@ func SortMembersByNameEmail(members []Member) {
 		return members[i].Name < members[j].Name
 	})
 }
+
+// NeverPaired is the LastRoundWith value for partners who have not been paired.
+const NeverPaired = -1
+
+// NewEmptyHistory returns a history mapping every email except self to NeverPaired.
+func NewEmptyHistory(self string, emails []string) map[string]int {
+	history := make(map[string]int, len(emails))
+	for _, email := range emails {
+		if email != self {
+			history[email] = NeverPaired
+		}
+	}
+	return history
+}

@@ -231,3 +231,16 @@ func validMember(metadata map[string]string, history map[string]int) Member {
 		LastRoundWith: history,
 	}
 }
+
+func TestNewEmptyHistory(t *testing.T) {
+	history := NewEmptyHistory("a@x.test", []string{"a@x.test", "b@x.test", "c@x.test"})
+	if len(history) != 2 || history["b@x.test"] != NeverPaired || history["c@x.test"] != NeverPaired {
+		t.Fatalf("history = %#v", history)
+	}
+	if _, ok := history["a@x.test"]; ok {
+		t.Fatal("history includes self")
+	}
+	if single := NewEmptyHistory("a@x.test", []string{"a@x.test"}); single == nil || len(single) != 0 {
+		t.Fatalf("single = %#v", single)
+	}
+}

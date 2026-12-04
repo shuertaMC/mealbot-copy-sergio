@@ -214,13 +214,12 @@ func malformedCSVError(err error) error {
 }
 
 func initializeImportHistories(members []domain.Member) {
+	emails := make([]string, len(members))
+	for index, member := range members {
+		emails[index] = member.Email
+	}
 	for index := range members {
-		members[index].LastRoundWith = make(map[string]int, len(members)-1)
-		for otherIndex := range members {
-			if index != otherIndex {
-				members[index].LastRoundWith[members[otherIndex].Email] = -1
-			}
-		}
+		members[index].LastRoundWith = domain.NewEmptyHistory(members[index].Email, emails)
 	}
 }
 

@@ -267,13 +267,9 @@ func reconstructOrganizationHistoryTx(ctx context.Context, tx *sql.Tx, organizat
 	if err != nil {
 		return err
 	}
+	emails := sortedMemberKeys(members)
 	for email, member := range members {
-		member.LastRoundWith = make(map[string]int, len(members)-1)
-		for other := range members {
-			if other != email {
-				member.LastRoundWith[other] = -1
-			}
-		}
+		member.LastRoundWith = domain.NewEmptyHistory(email, emails)
 		members[email] = member
 	}
 	rows, err := tx.QueryContext(ctx, `
