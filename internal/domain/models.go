@@ -277,3 +277,13 @@ func cloneHistory(source map[string]int) map[string]int {
 	}
 	return clone
 }
+
+// SortMembersByNameEmail orders members by name, then by email.
+func SortMembersByNameEmail(members []Member) {
+	sort.Slice(members, func(i, j int) bool {
+		if members[i].Name == members[j].Name {
+			return members[i].Email < members[j].Email
+		}
+		return members[i].Name < members[j].Name
+	})
+}

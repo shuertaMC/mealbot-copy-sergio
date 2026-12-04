@@ -229,12 +229,7 @@ func memberResponses(members []domain.Member) ([]MemberResponse, []string) {
 	for index, member := range members {
 		ordered[index] = member.Clone()
 	}
-	sort.Slice(ordered, func(i, j int) bool {
-		if ordered[i].Name == ordered[j].Name {
-			return ordered[i].Email < ordered[j].Email
-		}
-		return ordered[i].Name < ordered[j].Name
-	})
+	domain.SortMembersByNameEmail(ordered)
 	traitSet := make(map[string]struct{})
 	responses := make([]MemberResponse, 0, len(ordered))
 	for _, member := range ordered {
