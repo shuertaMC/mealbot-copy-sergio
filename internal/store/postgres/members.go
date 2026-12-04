@@ -14,8 +14,8 @@ import (
 // ListMembers returns members in stable name/email order. When activeOnly is
 // false, inactive historical members are included.
 func (r *Repository) ListMembers(ctx context.Context, organization string, activeOnly bool) ([]domain.Member, error) {
-	organization = strings.TrimSpace(organization)
-	if err := domain.RequireNonEmpty("member.organization", organization); err != nil {
+	organization, err := domain.RequireTrimmed("member.organization", organization)
+	if err != nil {
 		return nil, err
 	}
 	query := `SELECT organization, email, name, metadata, active, last_round_with
@@ -36,8 +36,8 @@ func (r *Repository) ListMembers(ctx context.Context, organization string, activ
 // histories are preserved, present members are updated/reactivated, absent
 // members are deactivated, and every known relationship is made symmetric.
 func (r *Repository) ReconcileMembers(ctx context.Context, organization string, imported []domain.Member) ([]domain.Member, error) {
-	organization = strings.TrimSpace(organization)
-	if err := domain.RequireNonEmpty("member.organization", organization); err != nil {
+	organization, err := domain.RequireTrimmed("member.organization", organization)
+	if err != nil {
 		return nil, err
 	}
 	if len(imported) == 0 {

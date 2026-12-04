@@ -4,15 +4,14 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"strings"
 
 	"github.com/johnamadeo/mealbot/internal/domain"
 )
 
 // ListPairs returns stored member IDs grouped in ordered rounds.
 func (r *Repository) ListPairs(ctx context.Context, organization string) ([]domain.Round, error) {
-	organization = strings.TrimSpace(organization)
-	if err := domain.RequireNonEmpty("pair.organization", organization); err != nil {
+	organization, err := domain.RequireTrimmed("pair.organization", organization)
+	if err != nil {
 		return nil, err
 	}
 	rows, err := r.db.QueryContext(ctx, `
@@ -111,8 +110,8 @@ func (r *Repository) ListHistoricalPairs(ctx context.Context, organization strin
 // still owns its scheduler lease. A completed or superseded claim returns a
 // conflict so scheduler retries cannot duplicate persistence.
 func (r *Repository) PersistPairings(ctx context.Context, organization string, roundID int, claimToken string, pairs []domain.Pair) error {
-	organization = strings.TrimSpace(organization)
-	if err := domain.RequireNonEmpty("pair.organization", organization); err != nil {
+	organization, err := domain.RequireTrimmed("pair.organization", organization)
+	if err != nil {
 		return err
 	}
 	if err := domain.RequireRoundID(roundID); err != nil {
@@ -242,8 +241,8 @@ func (r *Repository) ReconstructHistory(ctx context.Context) error {
 // ReconstructOrganizationHistory rebuilds all active and inactive member
 // histories from stored pairs and triples in one transaction.
 func (r *Repository) ReconstructOrganizationHistory(ctx context.Context, organization string) error {
-	organization = strings.TrimSpace(organization)
-	if err := domain.RequireNonEmpty("organization.name", organization); err != nil {
+	organization, err := domain.RequireTrimmed("organization.name", organization)
+	if err != nil {
 		return err
 	}
 	tx, err := r.db.BeginTx(ctx, nil)

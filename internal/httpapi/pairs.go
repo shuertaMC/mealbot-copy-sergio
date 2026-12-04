@@ -4,7 +4,6 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
-	"strings"
 
 	"github.com/johnamadeo/mealbot/internal/domain"
 )
@@ -55,8 +54,8 @@ type GetPairsResponse struct {
 // ListHistory preserves resolved inactive members and repository integrity
 // errors while mapping provider-neutral history to the legacy response shape.
 func (s *PairHistoryService) ListHistory(ctx context.Context, organization string) (GetPairsResponse, error) {
-	organization = strings.TrimSpace(organization)
-	if err := domain.RequireNonEmpty("pair.organization", organization); err != nil {
+	organization, err := domain.RequireTrimmed("pair.organization", organization)
+	if err != nil {
 		return GetPairsResponse{}, err
 	}
 	rounds, err := s.repository.ListHistoricalPairs(ctx, organization)

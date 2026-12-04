@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"fmt"
 	"sort"
-	"strings"
 	"time"
 
 	"github.com/johnamadeo/mealbot/internal/domain"
@@ -13,8 +12,8 @@ import (
 
 // ListRounds returns an organization's rounds ordered by ID.
 func (r *Repository) ListRounds(ctx context.Context, organization string) ([]domain.Round, error) {
-	organization = strings.TrimSpace(organization)
-	if err := domain.RequireNonEmpty("round.organization", organization); err != nil {
+	organization, err := domain.RequireTrimmed("round.organization", organization)
+	if err != nil {
 		return nil, err
 	}
 	rows, err := r.db.QueryContext(ctx, `
@@ -30,8 +29,8 @@ func (r *Repository) ListRounds(ctx context.Context, organization string) ([]dom
 // AddRound atomically allocates the next organization-local ID using a
 // nullable aggregate, so the first round is ID zero.
 func (r *Repository) AddRound(ctx context.Context, organization string, scheduledAt time.Time) (domain.Round, error) {
-	organization = strings.TrimSpace(organization)
-	if err := domain.RequireNonEmpty("round.organization", organization); err != nil {
+	organization, err := domain.RequireTrimmed("round.organization", organization)
+	if err != nil {
 		return domain.Round{}, err
 	}
 	if scheduledAt.IsZero() {
@@ -67,8 +66,8 @@ func (r *Repository) AddRound(ctx context.Context, organization string, schedule
 
 // RescheduleRound changes a scheduled time and clears any scheduler claim.
 func (r *Repository) RescheduleRound(ctx context.Context, organization string, roundID int, scheduledAt time.Time) error {
-	organization = strings.TrimSpace(organization)
-	if err := domain.RequireNonEmpty("round.organization", organization); err != nil {
+	organization, err := domain.RequireTrimmed("round.organization", organization)
+	if err != nil {
 		return err
 	}
 	if err := domain.RequireRoundID(roundID); err != nil {
@@ -89,8 +88,8 @@ func (r *Repository) RescheduleRound(ctx context.Context, organization string, r
 // DeleteRound removes a round and its pairs, compacts every subsequent round
 // and cascading pair ID, then rebuilds member histories in one transaction.
 func (r *Repository) DeleteRound(ctx context.Context, organization string, roundID int) error {
-	organization = strings.TrimSpace(organization)
-	if err := domain.RequireNonEmpty("round.organization", organization); err != nil {
+	organization, err := domain.RequireTrimmed("round.organization", organization)
+	if err != nil {
 		return err
 	}
 	if err := domain.RequireRoundID(roundID); err != nil {
@@ -231,8 +230,8 @@ func (r *Repository) ClaimDueRounds(ctx context.Context, now, staleBefore time.T
 // retry only when claimToken still owns its scheduler lease. Completed rounds
 // are never reopened.
 func (r *Repository) ReleaseRoundClaim(ctx context.Context, organization string, roundID int, claimToken string) error {
-	organization = strings.TrimSpace(organization)
-	if err := domain.RequireNonEmpty("round.organization", organization); err != nil {
+	organization, err := domain.RequireTrimmed("round.organization", organization)
+	if err != nil {
 		return err
 	}
 	if err := domain.RequireRoundID(roundID); err != nil {

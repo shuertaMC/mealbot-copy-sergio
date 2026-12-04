@@ -45,8 +45,8 @@ func NewRoundService(repository RoundRepository) *RoundService {
 
 // List returns ordered timestamps in the legacy UTC second-resolution shape.
 func (s *RoundService) List(ctx context.Context, organization string) ([]string, error) {
-	organization = strings.TrimSpace(organization)
-	if err := domain.RequireNonEmpty("round.organization", organization); err != nil {
+	organization, err := domain.RequireTrimmed("round.organization", organization)
+	if err != nil {
 		return nil, err
 	}
 	rounds, err := s.repository.ListRounds(ctx, organization)
@@ -62,8 +62,8 @@ func (s *RoundService) List(ctx context.Context, organization string) ([]string,
 
 // Add parses a supported timestamp and schedules a new round.
 func (s *RoundService) Add(ctx context.Context, organization, timestamp string) error {
-	organization = strings.TrimSpace(organization)
-	if err := domain.RequireNonEmpty("round.organization", organization); err != nil {
+	organization, err := domain.RequireTrimmed("round.organization", organization)
+	if err != nil {
 		return err
 	}
 	parsed, err := ParseRoundTimestamp(timestamp)
@@ -76,8 +76,8 @@ func (s *RoundService) Add(ctx context.Context, organization, timestamp string) 
 
 // Reschedule parses a supported timestamp and updates a non-negative round ID.
 func (s *RoundService) Reschedule(ctx context.Context, organization string, roundID int, timestamp string) error {
-	organization = strings.TrimSpace(organization)
-	if err := domain.RequireNonEmpty("round.organization", organization); err != nil {
+	organization, err := domain.RequireTrimmed("round.organization", organization)
+	if err != nil {
 		return err
 	}
 	if err := domain.RequireRoundID(roundID); err != nil {
@@ -92,8 +92,8 @@ func (s *RoundService) Reschedule(ctx context.Context, organization string, roun
 
 // Remove deletes and compacts a non-negative round ID.
 func (s *RoundService) Remove(ctx context.Context, organization string, roundID int) error {
-	organization = strings.TrimSpace(organization)
-	if err := domain.RequireNonEmpty("round.organization", organization); err != nil {
+	organization, err := domain.RequireTrimmed("round.organization", organization)
+	if err != nil {
 		return err
 	}
 	if err := domain.RequireRoundID(roundID); err != nil {

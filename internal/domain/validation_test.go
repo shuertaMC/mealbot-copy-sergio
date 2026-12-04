@@ -25,3 +25,15 @@ func TestRequireRoundID(t *testing.T) {
 		t.Fatalf("RequireRoundID(-1) = %v; want validation error", err)
 	}
 }
+
+func TestRequireTrimmed(t *testing.T) {
+	got, err := RequireTrimmed("organization", " x ")
+	if err != nil || got != "x" {
+		t.Fatalf("RequireTrimmed = %q, %v", got, err)
+	}
+	for _, blank := range []string{"", "  "} {
+		if _, err := RequireTrimmed("organization", blank); err == nil {
+			t.Fatalf("RequireTrimmed(%q) accepted blank value", blank)
+		}
+	}
+}

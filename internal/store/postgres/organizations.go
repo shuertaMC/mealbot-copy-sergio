@@ -63,8 +63,8 @@ func (r *Repository) CreateOrganization(ctx context.Context, organization domain
 // CrossMatchTrait returns the organization's optional metadata trait. A nil
 // pointer distinguishes an unset trait from a missing organization.
 func (r *Repository) CrossMatchTrait(ctx context.Context, organization string) (*string, error) {
-	organization = strings.TrimSpace(organization)
-	if err := domain.RequireNonEmpty("organization.name", organization); err != nil {
+	organization, err := domain.RequireTrimmed("organization.name", organization)
+	if err != nil {
 		return nil, err
 	}
 	var trait sql.NullString
@@ -85,8 +85,8 @@ func (r *Repository) CrossMatchTrait(ctx context.Context, organization string) (
 
 // UpdateCrossMatchTrait sets or clears an organization's configured trait.
 func (r *Repository) UpdateCrossMatchTrait(ctx context.Context, organization string, trait *string) error {
-	organization = strings.TrimSpace(organization)
-	if err := domain.RequireNonEmpty("organization.name", organization); err != nil {
+	organization, err := domain.RequireTrimmed("organization.name", organization)
+	if err != nil {
 		return err
 	}
 	if trait != nil && *trait == "" {

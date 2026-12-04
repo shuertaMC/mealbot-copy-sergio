@@ -18,3 +18,13 @@ func RequireRoundID(roundID int) error {
 	}
 	return nil
 }
+
+// RequireTrimmed trims surrounding whitespace from value and returns a
+// validation error naming field when the result is empty.
+func RequireTrimmed(field, value string) (string, error) {
+	value = strings.TrimSpace(value)
+	if err := RequireNonEmpty(field, value); err != nil {
+		return "", err
+	}
+	return value, nil
+}

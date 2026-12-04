@@ -71,8 +71,8 @@ func NewMemberService(repository MemberRepository) *MemberService {
 // Get returns active organization members, their sorted trait union, and the
 // nullable configured cross-match trait.
 func (s *MemberService) Get(ctx context.Context, organization string) (GetMembersResponse, error) {
-	organization = strings.TrimSpace(organization)
-	if err := domain.RequireNonEmpty("member.organization", organization); err != nil {
+	organization, err := domain.RequireTrimmed("member.organization", organization)
+	if err != nil {
 		return GetMembersResponse{}, err
 	}
 	members, err := s.repository.ListMembers(ctx, organization, true)
@@ -107,8 +107,8 @@ func (s *MemberService) Import(ctx context.Context, organization string, source 
 // trusting an upload filename. Headers are case-insensitive and outer-space
 // normalized; name and email must each appear exactly once.
 func ParseMembersCSV(source io.Reader, organization string, maxBytes int64) ([]domain.Member, error) {
-	organization = strings.TrimSpace(organization)
-	if err := domain.RequireNonEmpty("member.organization", organization); err != nil {
+	organization, err := domain.RequireTrimmed("member.organization", organization)
+	if err != nil {
 		return nil, err
 	}
 	if source == nil {
